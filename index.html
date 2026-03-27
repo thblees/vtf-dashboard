@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cross-Asset Decision Engine — Deutschland</title>
+<style>
+  :root {
+    --bg-primary: #0b0f19;
+    --bg-card: #111827;
+    --bg-card-hover: #1a2235;
+    --bg-input: #1e293b;
+    --border: #1e293b;
+    --border-light: #334155;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-red: #ef4444;
+    --accent-green: #22c55e;
+    --accent-yellow: #eab308;
+    --accent-orange: #f97316;
+    --accent-cyan: #06b6d4;
+    --accent-purple: #a855f7;
+    --tag-red-bg: rgba(239,68,68,0.15);
+    --tag-green-bg: rgba(34,197,94,0.15);
+    --tag-yellow-bg: rgba(234,179,8,0.15);
+    --tag-blue-bg: rgba(59,130,246,0.15);
+    --tag-orange-bg: rgba(249,115,22,0.15);
+    --tag-cyan-bg: rgba(6,182,212,0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.5;
+    padding: 24px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .header-flag { font-size: 32px; }
+  .header-title { font-size: 24px; font-weight: 700; }
+  .header-subtitle { font-size: 13px; color: var(--text-muted); }
+  .header-right { display: flex; gap: 8px; align-items: center; }
+  .live-badge { background: var(--accent-green); color: #000; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 12px; display: flex; align-items: center; gap: 4px; }
+  .live-dot { width: 6px; height: 6px; background: #000; border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Tags */
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; padding: 3px 10px; border-radius: 4px; text-transform: uppercase; }
+  .tag-red { background: var(--tag-red-bg); color: var(--accent-red); }
+  .tag-green { background: var(--tag-green-bg); color: var(--accent-green); }
+  .tag-yellow { background: var(--tag-yellow-bg); color: var(--accent-yellow); }
+  .tag-blue { background: var(--tag-blue-bg); color: var(--accent-blue); }
+  .tag-orange { background: var(--tag-orange-bg); color: var(--accent-orange); }
+  .tag-cyan { background: var(--tag-cyan-bg); color: var(--accent-cyan); }
+
+  /* Top Bar with regime tags */
+  .top-bar { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .top-bar-title { font-size: 12px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+  .top-bar h2 { font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .top-bar-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Section */
+  .section { margin-bottom: 32px; }
+  .section-label { font-size: 11px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .section-header { background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent-blue); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .section-header h3 { font-size: 18px; font-weight: 700; }
+  .section-header .section-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+
+  /* Grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; position: relative; transition: border-color 0.2s; }
+  .card:hover { border-color: var(--border-light); }
+  .card-label { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .card-value { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .card-desc { font-size: 13px; color: var(--text-secondary); }
+  .card-item { padding: 10px 16px; background: var(--bg-input); border-radius: 8px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+  .card-item::before { content: '→'; color: var(--text-muted); }
+  .card-active { border-color: var(--accent-cyan); box-shadow: 0 0 0 1px var(--accent-cyan), inset 0 0 30px rgba(6,182,212,0.05); }
+  .card-warn { border-color: var(--accent-yellow); }
+  .card-danger { border-color: var(--accent-red); }
+
+  /* Regime Cards */
+  .regime-card { cursor: default; opacity: 0.4; transition: all 0.3s; }
+  .regime-card.active { opacity: 1; border-color: var(--accent-cyan); box-shadow: 0 0 0 1px var(--accent-cyan), inset 0 0 30px rgba(6,182,212,0.05); }
+
+  /* Vol Cards */
+  .vol-card { position: relative; }
+  .vol-card.active { border-color: var(--accent-yellow); box-shadow: 0 0 0 1px var(--accent-yellow), inset 0 0 30px rgba(234,179,8,0.05); }
+  .vol-now { position: absolute; top: 12px; right: 16px; font-size: 10px; font-weight: 700; color: var(--accent-cyan); letter-spacing: 1px; }
+
+  /* Risk Filter */
+  .filter-row { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .filter-icon { margin-right: 10px; }
+  .filter-output { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; padding: 3px 10px; border-radius: 4px; }
+
+  /* Input Panel */
+  .input-panel { background: var(--bg-card); border: 1px solid var(--accent-orange); border-radius: 12px; padding: 24px; margin-bottom: 32px; position: relative; }
+  .input-panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--accent-orange), var(--accent-yellow)); border-radius: 12px 12px 0 0; }
+  .input-panel h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .input-panel .desc { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+  .input-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+  .input-group { display: flex; flex-direction: column; gap: 4px; background: rgba(249,115,22,0.05); border: 1px solid rgba(249,115,22,0.2); border-radius: 10px; padding: 12px; }
+  .input-group label { font-size: 11px; color: var(--accent-orange); letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .input-group label::before { content: '✏'; font-size: 10px; }
+  .input-group select, .input-group input {
+    background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);
+    padding: 8px 12px; border-radius: 8px; font-size: 14px; outline: none;
+  }
+  .input-group select:focus, .input-group input:focus { border-color: var(--accent-orange); }
+  .input-group select option { background: var(--bg-card); }
+  .input-source { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .input-source a { color: var(--accent-cyan); text-decoration: none; }
+  .input-source a:hover { text-decoration: underline; }
+  .manual-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: var(--accent-orange); background: rgba(249,115,22,0.15); padding: 2px 8px; border-radius: 4px; letter-spacing: 0.5px; }
+
+  /* Info Tooltips */
+  .info-toggle { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(59,130,246,0.2); color: var(--accent-blue); font-size: 11px; font-weight: 700; cursor: pointer; border: none; margin-left: auto; flex-shrink: 0; transition: all 0.2s; }
+  .info-toggle:hover { background: rgba(59,130,246,0.4); }
+  .info-box { display: none; background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); border-radius: 8px; padding: 12px; margin-top: 8px; font-size: 12px; line-height: 1.7; color: var(--text-secondary); }
+  .info-box.open { display: block; }
+  .info-box b { color: var(--text-primary); }
+  .info-box .threshold { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; margin: 2px 4px 2px 0; }
+  .th-green { background: rgba(34,197,94,0.15); color: var(--accent-green); }
+  .th-yellow { background: rgba(234,179,8,0.15); color: var(--accent-yellow); }
+  .th-red { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+  .th-blue { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+  .info-box .freq { font-style: italic; color: var(--text-muted); margin-top: 6px; font-size: 11px; }
+
+  /* Action Section */
+  .action-section { background: linear-gradient(135deg, rgba(6,182,212,0.08), rgba(59,130,246,0.08)); border: 2px solid var(--accent-cyan); border-radius: 16px; padding: 28px; margin-bottom: 32px; }
+  .action-section h3 { font-size: 20px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .action-grid { grid-template-columns: 1fr; } }
+  .action-card { background: var(--bg-card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+  .action-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--accent-cyan); }
+  .action-do { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; font-size: 13px; }
+  .action-do::before { content: '✅ '; }
+  .action-dont { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; font-size: 13px; }
+  .action-dont::before { content: '🚫 '; }
+  .action-watch { background: rgba(234,179,8,0.08); border: 1px solid rgba(234,179,8,0.2); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; font-size: 13px; }
+  .action-watch::before { content: '👀 '; }
+
+  /* API Setup */
+  .api-setup { background: var(--bg-card); border: 1px solid var(--accent-blue); border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .api-setup input { flex: 1; min-width: 250px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary); padding: 10px 14px; border-radius: 8px; font-size: 14px; outline: none; }
+  .api-setup input:focus { border-color: var(--accent-blue); }
+  .btn { background: var(--accent-blue); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .btn:hover { background: #2563eb; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .api-status { font-size: 13px; color: var(--text-muted); }
+
+  /* Summary Bar */
+  .summary-bar { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; margin-top: 8px; }
+  .summary-item { text-align: center; flex: 1; min-width: 200px; }
+  .summary-item .label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .summary-item .value { font-size: 13px; font-weight: 600; }
+
+  /* Execution Box */
+  .exec-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .exec-box h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .exec-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+  /* Risk Filter Output */
+  .risk-output { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-top: 16px; display: flex; align-items: center; gap: 16px; }
+  .risk-output-icon { font-size: 20px; }
+  .risk-output-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .risk-output-text { font-size: 14px; font-weight: 600; }
+
+  /* Warning box */
+  .warn-box { background: rgba(234,179,8,0.08); border: 1px solid rgba(234,179,8,0.3); border-radius: 12px; padding: 16px 20px; margin-top: 16px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--accent-yellow); }
+
+  /* Positioning Edge */
+  .edge-box { background: var(--bg-card); border: 1px solid var(--accent-cyan); border-radius: 12px; padding: 20px; box-shadow: inset 0 0 30px rgba(6,182,212,0.03); }
+  .edge-rank { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-cyan); color: #000; font-weight: 700; font-size: 13px; margin-right: 10px; }
+
+  /* Footer */
+  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+
+  /* Loading */
+  .loading { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border-light); border-top-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .data-loading { color: var(--text-muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-flag">🇺🇸</div>
+    <div>
+      <div class="header-title">Cross-Asset Decision Engine</div>
+      <div class="header-subtitle">USD · Fed · Aktien & Märkte</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div> Live</div>
+  </div>
+</div>
+
+<!-- API SETUP -->
+<div class="api-setup" id="apiSetup">
+  <div style="font-size:14px;font-weight:600;">🔑 FRED API Key</div>
+  <input type="text" id="fredKey" value="634884e3968b73c641b523b491ee65f9" placeholder="Deinen kostenlosen FRED API Key eingeben (fred.stlouisfed.org/docs/api/api_key.html)">
+  <button class="btn" id="loadBtn" onclick="loadAllData()">Daten laden</button>
+  <div class="api-status" id="apiStatus"></div>
+</div>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div>
+    <div class="top-bar-title">US-Aktien — Cross-Asset Decision Engine</div>
+    <h2>Aktuelle Regime-Einordnung</h2>
+  </div>
+  <div class="top-bar-tags" id="topTags">
+    <span class="tag tag-yellow" id="tagRegime">—</span>
+    <span class="tag tag-red" id="tagBeta">—</span>
+    <span class="tag tag-blue" id="tagConviction">—</span>
+    <span class="tag tag-orange" id="tagVol">—</span>
+    <span class="tag tag-cyan" id="tagFilter">—</span>
+  </div>
+</div>
+
+<!-- MANUAL INPUTS -->
+<div class="input-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:8px;">
+    <h3>✏️ Manuelle Eingaben <span class="manual-badge">MANUELL PFLEGEN</span></h3>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span id="saveIndicator" style="font-size:11px;color:var(--text-muted);">Werte werden automatisch gespeichert</span>
+      <button class="btn" style="font-size:12px;padding:6px 14px;background:var(--accent-blue);" onclick="document.querySelectorAll('.info-box').forEach(b=>b.classList.toggle('open'))">ℹ️ Erklärungen</button>
+      <button class="btn" style="font-size:12px;padding:6px 14px;background:rgba(239,68,68,0.2);color:var(--accent-red);" onclick="clearStorage()">↺ Reset</button>
+    </div>
+  </div>
+  <div class="desc">Die orange umrandeten Felder werden NICHT automatisch befüllt. Klicke auf <button class="info-toggle" style="display:inline-flex;vertical-align:middle;">?</button> für eine Erklärung, was der Wert bedeutet und welchen Wert du eintragen sollst. Unter jedem Feld findest du Links zu den Quellen.</div>
+  <div class="input-grid">
+
+    <!-- PMI -->
+    <div class="input-group">
+      <label>ISM PMI (Manufact.) <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <input type="number" id="inPmi" value="48.5" step="0.1" onchange="recalculate()">
+      <div class="info-box">
+        <b>Was ist das?</b> Der Einkaufsmanagerindex der US-Industrie. Er zeigt, ob die Wirtschaft wächst oder schrumpft — basierend auf Befragungen von Einkäufern in Fabriken.<br><br>
+        <b>Schwellenwerte:</b><br>
+        <span class="threshold th-green">&gt; 55</span> Starkes Wachstum<br>
+        <span class="threshold th-green">50–55</span> Moderates Wachstum<br>
+        <span class="threshold th-yellow">47–50</span> Abschwächung (noch keine Rezession)<br>
+        <span class="threshold th-red">&lt; 47</span> Kontraktion — Wirtschaft schrumpft<br><br>
+        <b>Die magische Grenze ist 50:</b> Über 50 = Wirtschaft wächst. Unter 50 = Wirtschaft schrumpft.<br>
+        <div class="freq">📅 Wird monatlich veröffentlicht, am 1. Werktag des Monats.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://tradingeconomics.com/united-states/business-confidence" target="_blank">TradingEconomics PMI</a> · <a href="https://www.ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/" target="_blank">ISM direkt</a>
+      </div>
+    </div>
+
+    <!-- LEI -->
+    <div class="input-group">
+      <label>Conference Board LEI (MoM%) <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <input type="number" id="inLei" value="-0.3" step="0.1" onchange="recalculate()">
+      <div class="info-box">
+        <b>Was ist das?</b> Der Leading Economic Index fasst 10 Frühindikatoren zusammen (Baugenehmigungen, Erstanträge Arbeitslosenhilfe, Aktienkurse, Zinsstruktur u.a.). Er zeigt, wohin die US-Wirtschaft in den <b>nächsten 3–6 Monaten</b> geht.<br><br>
+        <b>Du trägst die monatliche Veränderung in % ein:</b><br>
+        <span class="threshold th-green">&gt; 0</span> Wirtschaft beschleunigt<br>
+        <span class="threshold th-yellow">-0.1 bis -0.3</span> Leichte Abschwächung<br>
+        <span class="threshold th-red">&lt; -0.5</span> Rezessionswarnung — 6+ Monate fallend = historisch immer Rezession<br>
+        <div class="freq">📅 Monatlich, ca. 3 Wochen nach Monatsende.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://tradingeconomics.com/united-states/leading-economic-index" target="_blank">TradingEconomics LEI</a> · <a href="https://www.conference-board.org/topics/us-leading-indicators" target="_blank">Conference Board</a>
+      </div>
+    </div>
+
+    <!-- Forward P/E -->
+    <div class="input-group">
+      <label>S&amp;P 500 Fwd P/E <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <input type="number" id="inPE" value="19.5" step="0.1" onchange="recalculate()">
+      <div class="info-box">
+        <b>Was ist das?</b> Das Kurs-Gewinn-Verhältnis (KGV) des S&amp;P 500, basierend auf den <b>erwarteten</b> Gewinnen der nächsten 12 Monate. Es zeigt, wie teuer oder günstig der Aktienmarkt im Verhältnis zu seinen Gewinnen ist.<br><br>
+        <b>Einfach gedacht:</b> Ein P/E von 20 bedeutet: Du zahlst 20 € für jeden 1 € Gewinn, den die Firmen machen.<br><br>
+        <span class="threshold th-green">&lt; 15</span> Günstig — historisch selten, nur in Krisen<br>
+        <span class="threshold th-blue">15–18</span> Fair — Langfristschnitt<br>
+        <span class="threshold th-yellow">18–22</span> Teuer — Korrekturrisiko steigt<br>
+        <span class="threshold th-red">&gt; 22</span> Sehr teuer — nur bei fallenden Zinsen gerechtfertigt<br>
+        <div class="freq">📅 Wird wöchentlich aktualisiert.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://www.yardeni.com/pub/stockmktperatio.pdf" target="_blank">Yardeni Forward P/E (PDF)</a> · <a href="https://www.multpl.com/s-p-500-pe-ratio" target="_blank">multpl.com</a>
+      </div>
+    </div>
+
+    <!-- EPS Revisions -->
+    <div class="input-group">
+      <label>EPS-Revisionstrend <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <select id="inEps" onchange="recalculate()">
+        <option value="accelerating">Beschleunigend</option>
+        <option value="stable">Stabil</option>
+        <option value="decelerating" selected>Abnehmend</option>
+        <option value="contracting">Kontrahierend</option>
+      </select>
+      <div class="info-box">
+        <b>Was ist das?</b> EPS = Earnings Per Share (Gewinn pro Aktie). Analysten schätzen ständig, wie viel Gewinn Unternehmen machen werden. Der "Revisionstrend" zeigt, ob diese Schätzungen gerade <b>nach oben oder unten</b> korrigiert werden.<br><br>
+        <b>Die 4 Stufen:</b><br>
+        <span class="threshold th-green">Beschleunigend</span> Analysten heben ihre Gewinnschätzungen immer weiter an → Wirtschaft läuft gut → bullisch für Aktien<br>
+        <span class="threshold th-blue">Stabil</span> Kaum Änderungen — Gewinne kommen wie erwartet<br>
+        <span class="threshold th-yellow">Abnehmend</span> Analysten senken ihre Schätzungen leicht — erste Warnsignale<br>
+        <span class="threshold th-red">Kontrahierend</span> Massive Gewinnwarnungen — Unternehmen verdienen deutlich weniger als erwartet → bearisch<br><br>
+        <b>Wie erkennst du das?</b> Öffne den FactSet Earnings Insight (kostenloser PDF-Report, jeden Freitag neu). Schau auf die Grafik "Bottom-Up EPS Revisions". Gehen die Linien nach oben = Beschleunigend, nach unten = Abnehmend/Kontrahierend.
+        <div class="freq">📅 Wöchentlich prüfen, jeden Freitag neuer FactSet-Report.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://www.factset.com/hubfs/Website/Resources/Earnings%20Insight.pdf" target="_blank">FactSet Earnings Insight (PDF)</a> · <a href="https://www.yardeni.com/pub/yaborevisions.pdf" target="_blank">Yardeni Revisions</a>
+      </div>
+    </div>
+
+    <!-- CTA Positioning -->
+    <div class="input-group">
+      <label>CTA-Positionierung <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <select id="inCta" onchange="recalculate()">
+        <option value="heavy_long">Heavy Long</option>
+        <option value="moderate_long">Moderat Long</option>
+        <option value="light" selected>Light / Untergewichtet</option>
+        <option value="short">Short</option>
+      </select>
+      <div class="info-box">
+        <b>Was ist das?</b> CTAs (Commodity Trading Advisors) sind <b>computergesteuerte Hedgefonds</b>, die automatisch Trends folgen. Sie verwalten Hunderte Milliarden Dollar. Wenn sie alle gleichzeitig kaufen oder verkaufen müssen, bewegen sie den Markt massiv.<br><br>
+        <b>Warum ist das wichtig?</b> Wenn CTAs wenig investiert sind ("Light") und plötzlich ein positiver Katalysator kommt, <b>müssen</b> sie kaufen — egal was der Preis ist. Das erzeugt eine Kaufwelle ("Forced Buying"). Umgekehrt: Wenn alle voll investiert sind ("Heavy Long"), gibt es keine neuen Käufer mehr.<br><br>
+        <span class="threshold th-red">Heavy Long</span> Voll investiert — kein neuer Kaufdruck, Unwind-Risiko bei schlechten Nachrichten<br>
+        <span class="threshold th-blue">Moderat Long</span> Normal — kein besonderer Edge<br>
+        <span class="threshold th-green">Light</span> Wenig investiert — jede gute Nachricht erzwingt Käufe → contrarian bullisch!<br>
+        <span class="threshold th-green">Short</span> Wetten gegen den Markt — jede Rally erzwingt Short-Covering = explosive Aufwärtsbewegung<br><br>
+        <b>Wo finde ich das?</b> Das ist die schwierigste Kennzahl für Privatanleger. Beste Quellen: Goldman Sachs und Deutsche Bank Positioning Reports (oft auf X/Twitter geteilt). Suche nach "CTA positioning estimate" oder "systematic flows".
+        <div class="freq">📅 Wöchentlich prüfen. Quellen: X/Twitter Finanz-Accounts, Substack-Newsletter.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://twitter.com/search?q=CTA%20positioning%20estimate" target="_blank">X/Twitter: CTA Positioning</a> · <a href="https://www.bloomberg.com/markets" target="_blank">Bloomberg</a>
+      </div>
+    </div>
+
+    <!-- Sentiment -->
+    <div class="input-group">
+      <label>Sentiment (Marktstimmung) <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <select id="inSentiment" onchange="recalculate()">
+        <option value="bullish_extreme">Bullish Extrem</option>
+        <option value="bullish">Bullish</option>
+        <option value="neutral">Neutral</option>
+        <option value="bearish">Bearish</option>
+        <option value="bearish_extreme" selected>Bearish Extrem</option>
+      </select>
+      <div class="info-box">
+        <b>Was ist das?</b> Die Stimmung der Marktteilnehmer. Wird gemessen über Umfragen und das Verhältnis von Put-Optionen (Wetten auf fallende Kurse) zu Call-Optionen (Wetten auf steigende Kurse).<br><br>
+        <b>⚠️ WICHTIG — Sentiment ist ein CONTRARIAN-Indikator!</b><br>
+        Das heißt: Wenn ALLE Angst haben, ist es oft der beste Zeitpunkt zu kaufen. Wenn ALLE euphorisch sind, ist Vorsicht geboten.<br><br>
+        <span class="threshold th-red">Bullish Extrem</span> Alle euphorisch, Gier dominiert → VORSICHT! → CNN Fear &amp; Greed &gt; 80, AAII Bulls &gt; 50%<br>
+        <span class="threshold th-yellow">Bullish</span> Überwiegend optimistisch → wenig Upside von Stimmung her<br>
+        <span class="threshold th-blue">Neutral</span> Ausgeglichen → kein Signal<br>
+        <span class="threshold th-yellow">Bearish</span> Überwiegend pessimistisch → könnte Boden bilden<br>
+        <span class="threshold th-green">Bearish Extrem</span> Panik, alle haben Angst → historisch OFT guter Einstieg! → CNN F&amp;G &lt; 20, AAII Bears &gt; 50%<br><br>
+        <b>So bestimmst du den Wert:</b> Öffne CNN Fear &amp; Greed Index. Unter 25 = Bearish Extrem, 25-40 = Bearish, 40-60 = Neutral, 60-75 = Bullish, über 75 = Bullish Extrem.
+        <div class="freq">📅 Täglich verfügbar, wöchentlich prüfen reicht.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://www.cnn.com/markets/fear-and-greed" target="_blank">CNN Fear &amp; Greed Index</a> · <a href="https://www.aaii.com/sentimentsurvey" target="_blank">AAII Survey</a> · <a href="https://www.cboe.com/us/options/market_statistics/daily/" target="_blank">CBOE Put/Call</a>
+      </div>
+    </div>
+
+    <!-- Breadth -->
+    <div class="input-group">
+      <label>Marktbreite (Breadth) <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <select id="inBreadth" onchange="recalculate()">
+        <option value="strong">Breit / Gesund</option>
+        <option value="moderate">Moderat</option>
+        <option value="narrow" selected>Eng / Schwach</option>
+      </select>
+      <div class="info-box">
+        <b>Was ist das?</b> Misst, wie viele Aktien am Aufschwung teilnehmen. Wenn der S&amp;P 500 steigt, aber nur weil Apple, Microsoft und Nvidia hochgehen, während 400 andere Aktien fallen — dann ist die Breadth "eng". Das ist ein <b>Warnsignal</b>, weil die Rally auf wackligen Füßen steht.<br><br>
+        <span class="threshold th-green">Breit / Gesund</span> Über 70% der S&amp;P 500 Aktien liegen über ihrem 200-Tage-Durchschnitt → gesunde Rally<br>
+        <span class="threshold th-yellow">Moderat</span> 50-70% → Rally ok, aber nicht perfekt<br>
+        <span class="threshold th-red">Eng / Schwach</span> Unter 50% → Index wird nur von wenigen Aktien getragen = fragil!<br><br>
+        <b>So prüfst du das:</b> Gehe auf den Barchart-Link unten. Schau dir "S&amp;P 500 Advance-Decline Line" an. Steigt die Linie mit dem Index = gesund. Fällt sie während der Index steigt = Warnsignal.
+        <div class="freq">📅 Wöchentlich prüfen.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://www.barchart.com/stocks/indices/sp-500-advance-decline" target="_blank">Barchart Advance/Decline</a> · <a href="https://finviz.com/map.ashx" target="_blank">Finviz Heatmap</a>
+      </div>
+    </div>
+
+    <!-- Leadership -->
+    <div class="input-group">
+      <label>Leadership <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <select id="inLeadership" onchange="recalculate()">
+        <option value="broad">Breit gestreut</option>
+        <option value="moderate">Moderat</option>
+        <option value="narrow" selected>Mega-Cap konzentriert</option>
+      </select>
+      <div class="info-box">
+        <b>Was ist das?</b> Wer treibt den Markt? Wenn nur die 7 größten Tech-Aktien (Apple, Microsoft, Nvidia, Amazon, Alphabet, Meta, Tesla — die "Magnificent 7") steigen, ist die Leadership "eng". Das ist riskant, weil ein Einbruch bei diesen wenigen Aktien den ganzen Index mitreißt.<br><br>
+        <span class="threshold th-green">Breit gestreut</span> Viele Sektoren und Größenklassen steigen gleichmäßig<br>
+        <span class="threshold th-yellow">Moderat</span> Einige Sektoren führen, andere hinken hinterher<br>
+        <span class="threshold th-red">Mega-Cap konzentriert</span> Nur die größten 5-10 Aktien treiben den Index → fragile Rally<br><br>
+        <b>Einfacher Test:</b> Vergleiche SPY (S&amp;P 500, nach Marktkapitalisierung gewichtet) mit RSP (S&amp;P 500 Equal Weight, alle Aktien gleich gewichtet). Wenn SPY deutlich besser läuft als RSP → Leadership ist eng/Mega-Cap-lastig.
+        <div class="freq">📅 Wöchentlich prüfen.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://www.barchart.com/etfs-funds/quotes/RSP/performance" target="_blank">RSP vs SPY Performance</a>
+      </div>
+    </div>
+
+    <!-- MOVE -->
+    <div class="input-group">
+      <label>MOVE-Index (Zinsvolatilität) <button class="info-toggle" onclick="this.closest('.input-group').querySelector('.info-box').classList.toggle('open')">?</button></label>
+      <input type="number" id="inMove" value="105" step="1" onchange="recalculate()">
+      <div class="info-box">
+        <b>Was ist das?</b> Der MOVE-Index ist der "VIX für den Anleihenmarkt". Er misst, wie stark die US-Zinsen schwanken. Hohe Zinsschwankungen sind schlecht für Aktien, weil niemand weiß, was Unternehmensgewinne wert sind, wenn sich der Zinssatz ständig ändert.<br><br>
+        <span class="threshold th-green">&lt; 80</span> Ruhig — stabile Zinsen, gut für Aktienbewertungen<br>
+        <span class="threshold th-blue">80–100</span> Normal<br>
+        <span class="threshold th-yellow">100–120</span> Erhöht — Zinsunsicherheit belastet Aktienmultiples<br>
+        <span class="threshold th-red">&gt; 120</span> Hoch — extreme Zinsunsicherheit, Aktien unter Druck<br>
+        <div class="freq">📅 Täglich verfügbar, wöchentlich prüfen reicht.</div>
+      </div>
+      <div class="input-source">
+        📎 <a href="https://tradingeconomics.com/united-states/ice-bofa-move-index" target="_blank">TradingEconomics MOVE</a> · <a href="https://www.marketwatch.com/investing/index/move" target="_blank">MarketWatch</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S1: AKTUELLE LAGE -->
+<div class="section">
+  <div class="section-label">S1 — Aktuelle Lage</div>
+  <div class="grid-4" id="currentState">
+    <!-- Growth -->
+    <div class="card" id="cardGrowth">
+      <div class="card-label">Wachstumsumfeld <span class="tag tag-yellow" id="tagGrowth">—</span></div>
+      <div class="card-value" id="valGrowth">—</div>
+      <div class="card-desc" id="descGrowth">Lädt...</div>
+      <div class="card-item" id="itemPmi">PMI: —</div>
+      <div class="card-item" id="itemLei">LEI: —</div>
+    </div>
+    <!-- Liquidity -->
+    <div class="card" id="cardLiquidity">
+      <div class="card-label">Liquiditätsbedingungen <span class="tag tag-red" id="tagLiquidity">—</span></div>
+      <div class="card-value" id="valLiquidity">—</div>
+      <div class="card-desc" id="descLiquidity">Lädt...</div>
+      <div class="card-item" id="itemFed">Fed-Bilanz: —</div>
+      <div class="card-item" id="itemNfci">NFCI: —</div>
+    </div>
+    <!-- Valuation -->
+    <div class="card" id="cardValuation">
+      <div class="card-label">Bewertungskontext <span class="tag tag-yellow" id="tagValuation">—</span></div>
+      <div class="card-value" id="valValuation">—</div>
+      <div class="card-desc" id="descValuation">Lädt...</div>
+      <div class="card-item" id="itemRealYield">Realzins 10J: —</div>
+      <div class="card-item" id="itemPE">Fwd P/E: —</div>
+    </div>
+    <!-- Market Structure -->
+    <div class="card" id="cardStructure">
+      <div class="card-label">Marktstruktur <span class="tag tag-yellow" id="tagStructure">—</span></div>
+      <div class="card-value" id="valStructure">—</div>
+      <div class="card-desc" id="descStructure">Manuelle Eingabe</div>
+      <div class="card-item" id="itemBreadth">Breadth: —</div>
+      <div class="card-item" id="itemLeadership">Leadership: —</div>
+    </div>
+  </div>
+</div>
+
+<!-- S2: VOLATILITÄTS-REGIME -->
+<div class="section">
+  <div class="section-label">S2 — Volatilitäts-Regime</div>
+  <div class="section-header">
+    <div>
+      <div class="section-sub">Vol Intelligence</div>
+      <h3>Volatilitäts-Regime</h3>
+    </div>
+    <div class="tag tag-orange">VOL → POSITIONSGRÖSSE → BETA</div>
+  </div>
+  <div class="grid-2" style="margin-bottom:16px;">
+    <div class="card" id="cardVix">
+      <div class="card-label">VIX <span class="tag tag-yellow" id="tagVixLevel">—</span></div>
+      <div class="card-value" id="valVix">—</div>
+      <div class="card-desc" id="descVix">Lädt...</div>
+    </div>
+    <div class="card" id="cardMove">
+      <div class="card-label">MOVE (Zinsvolatilität) <span class="tag tag-yellow" id="tagMoveLevel">—</span></div>
+      <div class="card-value" id="valMove">—</div>
+      <div class="card-desc" id="descMove">Manuelle Eingabe</div>
+    </div>
+  </div>
+  <div class="grid-3" id="volRegimeCards">
+    <div class="card vol-card" id="volLow">
+      <div class="card-label">Niedrige Vola <span class="tag tag-green">Trend-Fortsetzung</span></div>
+      <div class="card-desc" style="margin-bottom:4px;">VIX &lt; 15</div>
+      <div class="card-item">Beta erlaubt — Trendfolge funktioniert</div>
+      <div style="display:flex;gap:12px;margin-top:12px;">
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;"><span style="color:var(--text-muted);">Positionsgröße</span><br><b>Volle Größe</b></div>
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;"><span style="color:var(--text-muted);">Beta</span><br><b>Erlaubt</b></div>
+      </div>
+    </div>
+    <div class="card vol-card" id="volRising">
+      <div class="card-label">Steigende Vola <span class="tag tag-yellow">Regime-Instabilität</span></div>
+      <div class="card-desc" style="margin-bottom:4px;">VIX 15–25</div>
+      <div class="card-item">Größe reduzieren — keine neuen aggressiven Longs</div>
+      <div style="display:flex;gap:12px;margin-top:12px;">
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;"><span style="color:var(--text-muted);">Positionsgröße</span><br><b>50–75%</b></div>
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;"><span style="color:var(--text-muted);">Beta</span><br><b>Reduzieren</b></div>
+      </div>
+    </div>
+    <div class="card vol-card" id="volSpike">
+      <div class="card-label">Vol-Spike <span class="tag tag-red">De-Risk Signal</span></div>
+      <div class="card-desc" style="margin-bottom:4px;">VIX &gt; 30</div>
+      <div class="card-item">ALLES Risiko reduzieren — keine direktionalen Trades</div>
+      <div style="display:flex;gap:12px;margin-top:12px;">
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;"><span style="color:var(--text-muted);">Positionsgröße</span><br><b>Minimum / Flat</b></div>
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;"><span style="color:var(--text-muted);">Beta</span><br><b>Exit</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="warn-box" style="margin-top:16px;">
+    ⚡ <b>Hoher MOVE → Zinsvolatilität → Aktien-Multiple-Instabilität → ALLE Aktienexposure reduzieren</b>
+  </div>
+</div>
+
+<!-- S3: REGIME-KLASSIFIKATION -->
+<div class="section">
+  <div class="section-label">S3 — Regime-Klassifikation</div>
+  <div class="section-header">
+    <div>
+      <div class="section-sub">Aktien-Regime — Klassifizieren & Handeln</div>
+      <h3>Regime-Einordnung</h3>
+    </div>
+    <div class="tag tag-cyan" id="tagRegimeActive">—</div>
+  </div>
+  <div class="grid-4" id="regimeCards">
+    <div class="card regime-card" id="regimeLiqRally">
+      <div class="card-label">Liquiditätsgetriebene Rally <span class="tag tag-green">WATCH</span></div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">DEFINITION</div>
+      <div class="card-item">Zentralbank lockert</div>
+      <div class="card-item">Multiple-Expansion dominiert</div>
+      <div class="card-item">Risikoappetit hoch</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">MAKRO-TREIBER</div>
+      <div class="card-item">QE / Zinssenkungen</div>
+      <div class="card-item">Realzinsen fallen</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-green);">Long Index Beta</div>
+      <div class="card-item" style="color:var(--accent-green);">Overweight Tech / Growth</div>
+    </div>
+    <div class="card regime-card" id="regimeEarnings">
+      <div class="card-label">Gewinngetriebene Rally <span class="tag tag-green">TRIGGER</span></div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">DEFINITION</div>
+      <div class="card-item">EPS-Wachstum schlägt Schätzungen</div>
+      <div class="card-item">Multiples stabil</div>
+      <div class="card-item">Breite Partizipation</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">MAKRO-TREIBER</div>
+      <div class="card-item">Umsatzwachstum + Margenexpansion</div>
+      <div class="card-item">Stabiles Zinsumfeld</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-green);">Long Zykliker</div>
+      <div class="card-item" style="color:var(--accent-green);">Quality Earners bevorzugen</div>
+    </div>
+    <div class="card regime-card" id="regimeCompression">
+      <div class="card-label">Spätzykluscompression <span class="tag tag-red">BASE CASE</span></div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">DEFINITION</div>
+      <div class="card-item">Hohe Realzinsen</div>
+      <div class="card-item">Multiple-Kompression</div>
+      <div class="card-item">Enge Breadth</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">MAKRO-TREIBER</div>
+      <div class="card-item">Zinsen restriktiv</div>
+      <div class="card-item">Liquidität eng</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-red);">Underweight Beta</div>
+      <div class="card-item" style="color:var(--accent-red);">Defensives / Value bevorzugen</div>
+    </div>
+    <div class="card regime-card" id="regimeRecession">
+      <div class="card-label">Rezession / Drawdown <span class="tag tag-red">TAIL</span></div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">DEFINITION</div>
+      <div class="card-item">EPS-Einbruch</div>
+      <div class="card-item">Multiple + Earnings fallen</div>
+      <div class="card-item">Risk-Off</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">MAKRO-TREIBER</div>
+      <div class="card-item">Rezession bestätigt</div>
+      <div class="card-item">Arbeitsmarkt verschlechtert sich</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-red);">Alles Beta abbauen</div>
+      <div class="card-item" style="color:var(--accent-red);">Defensives / Cash / Long Duration</div>
+    </div>
+  </div>
+</div>
+
+<!-- S4: EXECUTION ACTIONS -->
+<div class="section">
+  <div class="section-label">S4 — Ausführung — Priorisierte Aktionen</div>
+  <div class="grid-3">
+    <div class="exec-box" id="execBeta">
+      <h4>Beta-Positionierung <span class="tag tag-red">P1</span></h4>
+      <div class="exec-label">Aktionen</div>
+      <div class="card-item" id="execBeta1">—</div>
+      <div class="card-item" id="execBeta2">—</div>
+      <div class="card-item" id="execBeta3">—</div>
+    </div>
+    <div class="exec-box" id="execSector">
+      <h4>Sektorallokation <span class="tag tag-yellow">P2</span></h4>
+      <div class="exec-label">Aktionen</div>
+      <div class="card-item" id="execSector1">—</div>
+      <div class="card-item" id="execSector2">—</div>
+      <div class="card-item" id="execSector3">—</div>
+    </div>
+    <div class="exec-box" id="execStrategy">
+      <h4>Strategie (Bedingt) <span class="tag tag-blue">P3</span></h4>
+      <div class="exec-label">Wann handeln</div>
+      <div class="card-item" id="execStrat1">—</div>
+      <div class="card-item" id="execStrat2">—</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;text-transform:uppercase;letter-spacing:0.5px;">Wann NICHT handeln</div>
+      <div class="card-item" id="execStrat3" style="color:var(--accent-yellow);">—</div>
+    </div>
+  </div>
+
+  <!-- Positioning Edge -->
+  <div style="margin-top:16px;background:var(--bg-card);border:1px solid var(--accent-yellow);border-radius:12px;padding:16px 20px;">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+      <span style="color:var(--accent-yellow);">⚡</span>
+      <b>Positioning übersteuert Makro kurzfristig</b>
+      <span class="tag tag-yellow">Positioning Edge</span>
+    </div>
+    <div class="grid-3">
+      <div style="background:var(--bg-input);padding:12px 16px;border-radius:8px;">
+        <div style="font-size:10px;color:var(--accent-blue);text-transform:uppercase;letter-spacing:1px;">Makro</div>
+        <div style="font-size:13px;margin-top:4px;" id="edgeMacro">—</div>
+      </div>
+      <div style="background:var(--bg-input);padding:12px 16px;border-radius:8px;">
+        <div style="font-size:10px;color:var(--accent-yellow);text-transform:uppercase;letter-spacing:1px;">Flow</div>
+        <div style="font-size:13px;margin-top:4px;" id="edgeFlow">—</div>
+      </div>
+      <div style="background:var(--bg-input);padding:12px 16px;border-radius:8px;">
+        <div style="font-size:10px;color:var(--accent-green);text-transform:uppercase;letter-spacing:1px;">Implikation</div>
+        <div style="font-size:13px;margin-top:4px;" id="edgeImpl">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S5: RISIKO-FILTER -->
+<div class="section">
+  <div class="section-label">S5 — Risiko-Filter — Pre-Trade Gate</div>
+  <div class="section-header" style="border-left-color:var(--accent-red);">
+    <div>
+      <div class="section-sub">Pre-Trade Gate</div>
+      <h3>Execution Risk Filter</h3>
+    </div>
+    <div id="riskFilterTag" class="tag tag-yellow">—</div>
+  </div>
+  <div id="riskFilters">
+    <!-- Generated by JS -->
+  </div>
+  <div class="risk-output" id="riskOutput">
+    <div class="risk-output-icon">⬇</div>
+    <div>
+      <div class="risk-output-label" id="riskOutputLabel">Filter-Output</div>
+      <div class="risk-output-text" id="riskOutputText">Lädt...</div>
+    </div>
+  </div>
+</div>
+
+<!-- S6: RATES → EQUITIES CROSS-ASSET INTEGRATION -->
+<div class="section">
+  <div class="section-label">S6 — Cross-Asset Integration — Zinsmarkt-Link</div>
+  <div class="section-header" style="border-left-color:var(--accent-purple);">
+    <div>
+      <div class="section-sub">Section 6 — Kritisch</div>
+      <h3>Zinsen → Aktien: Cross-Asset Integration</h3>
+    </div>
+    <div class="tag tag-red" style="background:rgba(239,68,68,0.15);">NIEMALS ISOLIERT ANALYSIEREN</div>
+  </div>
+
+  <!-- Rule Box -->
+  <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:12px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">
+    <span style="font-size:18px;">🚫</span>
+    <div>
+      <div style="font-weight:700;">Explizite Regel: Aktien werden NIEMALS isoliert analysiert</div>
+      <div style="font-size:13px;color:var(--text-secondary);">Zinsen definieren den Diskontsatz. Liquidität bestimmt Multiples. Wachstum treibt Earnings. Alle drei müssen — in Reihenfolge — geprüft werden, bevor eine Positionsentscheidung fällt.</div>
+    </div>
+  </div>
+
+  <!-- 4 Scenarios -->
+  <div class="grid-4" id="ratesScenarios">
+    <div class="card" id="ratesRealUp">
+      <div class="card-label" style="font-weight:700;">Realzinsen ↑ <span style="font-size:14px;">📈</span></div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin:8px 0 4px;">Diskontsatz steigt</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">AUSWIRKUNG AUF AKTIEN</div>
+      <div class="card-item">P/E MUSS fallen — Short-Duration leidet</div>
+      <div class="card-item">Tech / Growth underperformt strukturell</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-red);">Short-Duration Equities — Underweight Tech</div>
+    </div>
+    <div class="card" id="ratesRealDown">
+      <div class="card-label" style="font-weight:700;">Realzinsen ↓ <span style="font-size:14px;">📉</span></div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin:8px 0 4px;">Diskontsatz fällt</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">AUSWIRKUNG AUF AKTIEN</div>
+      <div class="card-item">Multiple-Expansion gerechtfertigt — Growth re-rated</div>
+      <div class="card-item">Long Growth / Tech → primärer Profiteur</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-green);">Long Growth / Tech — Index Beta aufbauen</div>
+    </div>
+    <div class="card" id="ratesSteepen">
+      <div class="card-label" style="font-weight:700;">Kurve steiler ↗ <span style="font-size:14px;">✅</span></div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin:8px 0 4px;">Wachstumserwartungen steigen</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">AUSWIRKUNG AUF AKTIEN</div>
+      <div class="card-item">Zykliker / Small-Caps outperformen</div>
+      <div class="card-item">Financials profitieren von Spread-Expansion</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-green);">Zykliker / Small-Cap / Financials</div>
+    </div>
+    <div class="card" id="ratesInvert">
+      <div class="card-label" style="font-weight:700;">Kurve invertiert ↘ <span style="font-size:14px;">⚠️</span></div>
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin:8px 0 4px;">Rezessionsrisiko gepreist</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">AUSWIRKUNG AUF AKTIEN</div>
+      <div class="card-item">Defensives / Quality dominieren</div>
+      <div class="card-item">Zykliker de-raten — Kreditbedingungen eng</div>
+      <div style="font-size:12px;color:var(--text-muted);margin:12px 0 4px;">TRADE</div>
+      <div class="card-item" style="color:var(--accent-yellow);">Defensives / Quality — Zykliker meiden</div>
+    </div>
+  </div>
+
+  <!-- Current Rates Signal -->
+  <div class="grid-3" style="margin-top:16px;">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+      <div style="font-size:11px;color:var(--accent-red);text-transform:uppercase;letter-spacing:1px;">Realzins ↑</div>
+      <div style="font-size:13px;margin-top:4px;" id="ratesSigReal">P/E muss komprimieren → Short-Duration Equities</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+      <div style="font-size:11px;color:var(--accent-green);text-transform:uppercase;letter-spacing:1px;">Realzins ↓</div>
+      <div style="font-size:13px;margin-top:4px;" id="ratesSigRealDown">Multiples expandieren → Growth / Tech Rally</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+      <div style="font-size:11px;color:var(--accent-orange);text-transform:uppercase;letter-spacing:1px;">Zinsvolatilität ↑</div>
+      <div style="font-size:13px;margin-top:4px;" id="ratesSigVol">Multiple-Instabilität → ALLES Aktienrisiko reduzieren</div>
+    </div>
+  </div>
+
+  <!-- Curve Shape → Sector Rotation Map -->
+  <div style="font-size:11px;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;margin:20px 0 8px;">● Kurvenform → Sektorrotation</div>
+  <div class="grid-4">
+    <div class="card" id="curveStep" style="padding:14px 18px;">
+      <div style="font-size:11px;color:var(--accent-green);text-transform:uppercase;font-weight:700;">Steil (Bull) <span id="curveStepCheck" style="display:none;">✅</span></div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px;">Zykliker / Small-Cap</div>
+    </div>
+    <div class="card" id="curveSteepening" style="padding:14px 18px;">
+      <div style="font-size:11px;color:var(--accent-cyan);text-transform:uppercase;font-weight:700;">Steiler werdend <span id="curveSteepCheck" style="display:none;">→</span></div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px;">Financials / Value</div>
+    </div>
+    <div class="card" id="curveInverted" style="padding:14px 18px;">
+      <div style="font-size:11px;color:var(--accent-red);text-transform:uppercase;font-weight:700;">Invertiert <span id="curveInvCheck" style="display:none;">⚠</span></div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px;">Defensives / Quality</div>
+    </div>
+    <div class="card" id="curveFlat" style="padding:14px 18px;">
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Flach <span id="curveFlatCheck" style="display:none;">—</span></div>
+      <div style="font-size:15px;font-weight:700;margin-top:4px;">Kein starkes Signal</div>
+    </div>
+  </div>
+</div>
+
+<!-- EDGE LAYER: TOP-2 TRADES -->
+<div class="section">
+  <div class="section-label">Edge — Synthese, Edge-Identifikation & Ranking</div>
+  <div class="section-header" style="border-left-color:var(--accent-cyan);">
+    <div>
+      <div class="section-sub">Finale Ebene — Synthese</div>
+      <h3>Edge-Identifikation & Ranking</h3>
+    </div>
+    <div class="tag tag-cyan">WO IST DER TRADE?</div>
+  </div>
+
+  <div class="grid-3" style="margin-bottom:16px;">
+    <!-- Where is consensus wrong? -->
+    <div class="card" style="border-left:3px solid var(--accent-red);">
+      <div style="font-size:11px;color:var(--accent-red);text-transform:uppercase;font-weight:700;margin-bottom:12px;">✗ Wo irrt sich der Konsensus?</div>
+      <div class="card-item" id="edgeConsensus1" style="color:var(--accent-red);">—</div>
+      <div class="card-item" id="edgeConsensus2" style="color:var(--accent-red);">—</div>
+      <div class="card-item" id="edgeConsensus3" style="color:var(--accent-red);">—</div>
+    </div>
+    <!-- Where is positioning misaligned? -->
+    <div class="card" style="border-left:3px solid var(--accent-yellow);">
+      <div style="font-size:11px;color:var(--accent-yellow);text-transform:uppercase;font-weight:700;margin-bottom:12px;">⚡ Wo ist Positioning schief?</div>
+      <div class="card-item" id="edgePositioning1" style="color:var(--accent-yellow);">—</div>
+      <div class="card-item" id="edgePositioning2" style="color:var(--accent-yellow);">—</div>
+      <div class="card-item" id="edgePositioning3" style="color:var(--accent-yellow);">—</div>
+    </div>
+    <!-- Asymmetric Payoff -->
+    <div class="card" style="border-left:3px solid var(--accent-cyan);">
+      <div style="font-size:11px;color:var(--accent-cyan);text-transform:uppercase;font-weight:700;margin-bottom:12px;">▲ Asymmetrischer Payoff — Gerankt</div>
+      <div id="edgePayoffs">—</div>
+    </div>
+  </div>
+
+  <!-- TOP 2 TRADES -->
+  <div style="font-size:11px;color:var(--accent-green);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">● Top Actionable Edges — Maximum 2 — <span class="tag tag-green">Gerankt nach Stärke + Horizont</span></div>
+  <div class="grid-2">
+    <div class="edge-box" id="topTrade1">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;"><span class="edge-rank">1</span> <b id="trade1Name">—</b></div>
+        <span class="tag tag-green" id="trade1Strength">—</span>
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:12px;">
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;">
+          <span style="color:var(--text-muted);">Zeithorizont</span><br><b id="trade1Horizon">—</b>
+        </div>
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;">
+          <span style="color:var(--text-muted);">Abhängigkeit</span><br><b id="trade1Dep">—</b>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--accent-red);" id="trade1Risk">—</div>
+    </div>
+    <div class="edge-box" id="topTrade2">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;"><span class="edge-rank">2</span> <b id="trade2Name">—</b></div>
+        <span class="tag tag-yellow" id="trade2Strength">—</span>
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:12px;">
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;">
+          <span style="color:var(--text-muted);">Zeithorizont</span><br><b id="trade2Horizon">—</b>
+        </div>
+        <div style="flex:1;background:var(--bg-input);padding:8px 12px;border-radius:8px;font-size:12px;">
+          <span style="color:var(--text-muted);">Abhängigkeit</span><br><b id="trade2Dep">—</b>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--accent-red);" id="trade2Risk">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="section">
+  <div class="section-label">Synthese — Was sagt das Dashboard?</div>
+  <div class="summary-bar" id="summaryBar">
+    <div class="summary-item">
+      <div class="label">Makro sagt</div>
+      <div class="value" id="sumMacro">—</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">Positioning sagt</div>
+      <div class="value" id="sumPositioning">—</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">Vol sagt</div>
+      <div class="value" id="sumVol">—</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">Trade sagt</div>
+      <div class="value" id="sumTrade">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTION SECTION: WAS TUN FÜR DEIN PORTFOLIO? -->
+<div class="action-section" id="actionSection">
+  <h3>🎯 Was bedeutet das für DEIN Portfolio?</h3>
+  <div style="font-size:14px;color:var(--text-secondary);margin-bottom:20px;" id="actionIntro">Das Dashboard berechnet aus allen Daten konkrete Handlungsanweisungen. Hier steht, was du <b>jetzt tun solltest</b>, was du <b>lassen solltest</b>, und worauf du <b>achten musst</b>.</div>
+
+  <div class="action-grid">
+    <!-- DAS SOLLTEST DU TUN -->
+    <div class="action-card">
+      <h4>✅ Das solltest du jetzt tun</h4>
+      <div id="actionsDo">
+        <div class="action-do">Lädt...</div>
+      </div>
+    </div>
+
+    <!-- DAS SOLLTEST DU LASSEN -->
+    <div class="action-card">
+      <h4>🚫 Das solltest du jetzt NICHT tun</h4>
+      <div id="actionsDont">
+        <div class="action-dont">Lädt...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORAUF ACHTEN -->
+  <div class="action-card" style="margin-top:16px;">
+    <h4>👀 Darauf musst du achten — Trigger für Strategiewechsel</h4>
+    <div id="actionsWatch">
+      <div class="action-watch">Lädt...</div>
+    </div>
+  </div>
+
+  <!-- KONKRETE ETFs/INSTRUMENTE -->
+  <div class="action-card" style="margin-top:16px;border-color:var(--accent-cyan);">
+    <h4>📊 Konkrete Instrumente (ETFs) für die aktuelle Einordnung</h4>
+    <div id="actionsInstruments" style="font-size:13px;line-height:1.8;">
+      Lädt...
+    </div>
+  </div>
+</div>
+
+<!-- FIXED KNOWLEDGE -->
+<div class="section">
+  <div class="section-label">Fixiertes Wissen</div>
+  <div class="grid-4">
+    <div class="card">
+      <div class="card-label">Equity Value Formel</div>
+      <div style="font-family:monospace;font-size:13px;color:var(--accent-cyan);margin:8px 0;">Equity Value = EPS Growth + Multiple Expansion + Dividende</div>
+      <div class="card-item">P/E = 1 / (Realzins + Risikoprämie)</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Regime Map</div>
+      <div class="card-item">Niedrige Zinsen + Wachstum = <b>Bullenmarkt</b></div>
+      <div class="card-item">Hohe Zinsen + Wachstum = <b>Earnings-Driven</b></div>
+      <div class="card-item" style="color:var(--accent-yellow);">Hohe Zinsen + kein Wachstum = <b>Compression</b></div>
+      <div class="card-item">Niedrige Zinsen + kein Wachstum = <b>Liquiditätsrally</b></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Kernprinzipien</div>
+      <div class="card-item">Zinsen führen Aktien</div>
+      <div class="card-item">Liquidität = Multiple-Treiber</div>
+      <div class="card-item">Earnings = nachlaufendes Signal</div>
+      <div class="card-item">Vol-Regime bestimmt Positionsgröße</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Datenquellen</div>
+      <div class="card-item"><a href="https://fred.stlouisfed.org" target="_blank" style="color:var(--accent-cyan);">FRED Economic Data</a></div>
+      <div class="card-item">ISM / PMI (manuell)</div>
+      <div class="card-item">Conference Board LEI (manuell)</div>
+      <div class="card-item">MOVE Index (manuell)</div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>Cross-Asset Decision Engine — MVP v1.0</div>
+  <div>Zuletzt aktualisiert: <span id="lastUpdate">—</span></div>
+</div>
+
+<script>
+// ===================== STATE =====================
+let fredData = {};
+let state = {
+  vix: null, realYield: null, yieldCurve: null, nfci: null,
+  fedBalanceChange: null, cpiYoY: null, unemployment: null,
+  pmi: 48.5, lei: -0.3, fwdPE: 19.5, eps: 'decelerating',
+  cta: 'light', sentiment: 'bearish_extreme', breadth: 'narrow',
+  leadership: 'narrow', move: 105
+};
+
+// ===================== FRED API =====================
+const FRED_SERIES = {
+  vix: 'VIXCLS',
+  realYield: 'DFII10',
+  yieldCurve: 'T10Y2Y',
+  nfci: 'NFCI',
+  fedBalance: 'WALCL',
+  cpi: 'CPIAUCSL',
+  unemployment: 'UNRATE'
+};
+
+async function fetchFred(seriesId, apiKey) {
+  const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${seriesId}&api_key=${apiKey}&file_type=json&sort_order=desc&limit=15`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`FRED Fehler: ${resp.status}`);
+  const data = await resp.json();
+  return data.observations.filter(o => o.value !== '.').map(o => ({ date: o.date, value: parseFloat(o.value) }));
+}
+
+async function loadAllData() {
+  const apiKey = document.getElementById('fredKey').value.trim();
+  if (!apiKey) { document.getElementById('apiStatus').textContent = '⚠ Bitte API Key eingeben'; return; }
+
+  document.getElementById('loadBtn').disabled = true;
+  document.getElementById('apiStatus').innerHTML = '<span class="loading"></span> Lade Daten von FRED...';
+
+  try {
+    const results = await Promise.allSettled([
+      fetchFred(FRED_SERIES.vix, apiKey),
+      fetchFred(FRED_SERIES.realYield, apiKey),
+      fetchFred(FRED_SERIES.yieldCurve, apiKey),
+      fetchFred(FRED_SERIES.nfci, apiKey),
+      fetchFred(FRED_SERIES.fedBalance, apiKey),
+      fetchFred(FRED_SERIES.cpi, apiKey),
+      fetchFred(FRED_SERIES.unemployment, apiKey)
+    ]);
+
+    const keys = ['vix','realYield','yieldCurve','nfci','fedBalance','cpi','unemployment'];
+    keys.forEach((k,i) => {
+      if (results[i].status === 'fulfilled') fredData[k] = results[i].value;
+    });
+
+    // Extract latest values
+    if (fredData.vix?.length) state.vix = fredData.vix[0].value;
+    if (fredData.realYield?.length) state.realYield = fredData.realYield[0].value;
+    if (fredData.yieldCurve?.length) state.yieldCurve = fredData.yieldCurve[0].value;
+    if (fredData.nfci?.length) state.nfci = fredData.nfci[0].value;
+
+    // Fed balance sheet change (latest vs 3 months ago)
+    if (fredData.fedBalance?.length >= 12) {
+      const latest = fredData.fedBalance[0].value;
+      const older = fredData.fedBalance[11].value;
+      state.fedBalanceChange = ((latest - older) / older * 100);
+    }
+
+    // CPI YoY
+    if (fredData.cpi?.length >= 13) {
+      const latest = fredData.cpi[0].value;
+      const yearAgo = fredData.cpi[12].value;
+      state.cpiYoY = ((latest - yearAgo) / yearAgo * 100);
+    }
+
+    if (fredData.unemployment?.length) state.unemployment = fredData.unemployment[0].value;
+
+    document.getElementById('apiStatus').innerHTML = '✅ Daten geladen (' + new Date().toLocaleTimeString('de-DE') + ')';
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleString('de-DE');
+
+    recalculate();
+  } catch(e) {
+    document.getElementById('apiStatus').innerHTML = '❌ Fehler: ' + e.message;
+  }
+  document.getElementById('loadBtn').disabled = false;
+}
+
+// ===================== RECALCULATE =====================
+function recalculate() {
+  // Read manual inputs
+  state.pmi = parseFloat(document.getElementById('inPmi').value) || 48.5;
+  state.lei = parseFloat(document.getElementById('inLei').value) || -0.3;
+  state.fwdPE = parseFloat(document.getElementById('inPE').value) || 19.5;
+  state.eps = document.getElementById('inEps').value;
+  state.cta = document.getElementById('inCta').value;
+  state.sentiment = document.getElementById('inSentiment').value;
+  state.breadth = document.getElementById('inBreadth').value;
+  state.leadership = document.getElementById('inLeadership').value;
+  state.move = parseFloat(document.getElementById('inMove').value) || 105;
+
+  updateCurrentState();
+  updateVolRegime();
+  updateRegimeClassification();
+  updateExecution();
+  updateRiskFilter();
+  updateRatesIntegration();
+  updateEdgeLayer();
+  updateSummary();
+  updateActionSection();
+  updateTopTags();
+}
+
+// ===================== S1: CURRENT STATE =====================
+function updateCurrentState() {
+  // Growth
+  const growthScore = getGrowthScore();
+  const growthLabel = growthScore <= -2 ? 'Kontrahierend' : growthScore <= 0 ? 'Abschwächend' : growthScore <= 2 ? 'Stabil' : 'Expandierend';
+  const growthTag = growthScore <= -2 ? 'tag-red' : growthScore <= 0 ? 'tag-yellow' : 'tag-green';
+  const growthTagText = growthScore <= -2 ? 'KONTRAKTION' : growthScore <= 0 ? 'ABSCHWÄCHEND' : growthScore <= 2 ? 'STABIL' : 'EXPANSION';
+
+  document.getElementById('valGrowth').textContent = growthLabel;
+  document.getElementById('descGrowth').textContent = growthScore <= 0 ? 'Vorlaufindikatoren drehen nach unten' : 'Wachstum intakt';
+  document.getElementById('tagGrowth').className = 'tag ' + growthTag;
+  document.getElementById('tagGrowth').textContent = growthTagText;
+  document.getElementById('itemPmi').textContent = 'PMI: ' + state.pmi + (state.pmi < 50 ? ' (Kontraktion)' : ' (Expansion)');
+  document.getElementById('itemLei').textContent = 'LEI MoM: ' + state.lei + '%' + (state.lei < 0 ? ' (fallend)' : '');
+
+  // Liquidity
+  const liqScore = getLiquidityScore();
+  const liqLabel = liqScore <= -2 ? 'Eng — kein Zentralbank-Backstop' : liqScore <= 0 ? 'Restriktiv' : 'Unterstützend';
+  const liqTag = liqScore <= -2 ? 'tag-red' : liqScore <= 0 ? 'tag-yellow' : 'tag-green';
+  const liqTagText = liqScore <= -2 ? 'ENG' : liqScore <= 0 ? 'RESTRIKTIV' : 'LOCKER';
+
+  document.getElementById('valLiquidity').textContent = liqLabel;
+  document.getElementById('descLiquidity').textContent = liqScore <= 0 ? 'Multiple-Kompression läuft' : 'Liquidität unterstützt Multiples';
+  document.getElementById('tagLiquidity').className = 'tag ' + liqTag;
+  document.getElementById('tagLiquidity').textContent = liqTagText;
+  document.getElementById('itemFed').textContent = 'Fed-Bilanz: ' + (state.fedBalanceChange !== null ? (state.fedBalanceChange > 0 ? 'Expansion' : 'QT läuft (' + state.fedBalanceChange.toFixed(1) + '%)') : '—');
+  document.getElementById('itemNfci').textContent = 'NFCI: ' + (state.nfci !== null ? state.nfci.toFixed(2) + (state.nfci > 0 ? ' (eng)' : ' (locker)') : '—');
+
+  // Valuation
+  const realYield = state.realYield;
+  const pe = state.fwdPE;
+  const valLabel = realYield > 2 && pe > 18 ? 'Gestreckt — Realzinsdruck steigt' : realYield > 1 ? 'Erhöht — Kompression möglich' : 'Fair — Multiples unterstützt';
+  const valTag = realYield > 2 ? 'tag-red' : realYield > 1 ? 'tag-yellow' : 'tag-green';
+  const valTagText = realYield > 2 ? 'GESTRECKT' : realYield > 1 ? 'ERHÖHT' : 'FAIR';
+
+  document.getElementById('valValuation').textContent = valLabel;
+  document.getElementById('descValuation').textContent = realYield > 1.5 ? 'Hohe Realzinsen drücken Present Value' : 'Bewertungsumfeld akzeptabel';
+  document.getElementById('tagValuation').className = 'tag ' + valTag;
+  document.getElementById('tagValuation').textContent = valTagText;
+  document.getElementById('itemRealYield').textContent = 'Realzins 10J: ' + (realYield !== null ? realYield.toFixed(2) + '%' : '—');
+  document.getElementById('itemPE').textContent = 'Fwd P/E: ' + pe + 'x' + (pe > 20 ? ' (über LT-Schnitt)' : '');
+
+  // Market Structure
+  const strLabel = state.breadth === 'narrow' || state.leadership === 'narrow' ? 'Enge Leadership — Breadth verschlechtert sich' : state.breadth === 'strong' ? 'Gesunde Marktstruktur' : 'Moderat — beobachten';
+  const strTag = state.breadth === 'narrow' ? 'tag-red' : state.breadth === 'strong' ? 'tag-green' : 'tag-yellow';
+  const strTagText = state.breadth === 'narrow' ? 'WATCH' : state.breadth === 'strong' ? 'GESUND' : 'MODERAT';
+
+  document.getElementById('valStructure').textContent = strLabel;
+  document.getElementById('tagStructure').className = 'tag ' + strTag;
+  document.getElementById('tagStructure').textContent = strTagText;
+  const breadthMap = { strong: 'Breit — gesund', moderate: 'Moderat', narrow: 'Eng — wenige Aktien treiben Index' };
+  const leaderMap = { broad: 'Breit gestreut', moderate: 'Moderat', narrow: 'Mega-Cap konzentriert' };
+  document.getElementById('itemBreadth').textContent = 'Breadth: ' + breadthMap[state.breadth];
+  document.getElementById('itemLeadership').textContent = 'Leadership: ' + leaderMap[state.leadership];
+}
+
+function getGrowthScore() {
+  let s = 0;
+  if (state.pmi < 47) s -= 2; else if (state.pmi < 50) s -= 1; else if (state.pmi > 53) s += 2; else s += 1;
+  if (state.lei < -0.5) s -= 2; else if (state.lei < 0) s -= 1; else s += 1;
+  if (state.eps === 'contracting') s -= 2; else if (state.eps === 'decelerating') s -= 1; else if (state.eps === 'accelerating') s += 2; else s += 1;
+  return s;
+}
+
+function getLiquidityScore() {
+  let s = 0;
+  if (state.nfci !== null) { if (state.nfci > 0.5) s -= 2; else if (state.nfci > 0) s -= 1; else if (state.nfci < -0.5) s += 2; else s += 1; }
+  if (state.fedBalanceChange !== null) { if (state.fedBalanceChange < -1) s -= 2; else if (state.fedBalanceChange < 0) s -= 1; else s += 1; }
+  if (state.realYield !== null) { if (state.realYield > 2) s -= 2; else if (state.realYield > 1) s -= 1; else s += 1; }
+  return s;
+}
+
+// ===================== S2: VOL REGIME =====================
+function updateVolRegime() {
+  const vix = state.vix;
+  document.getElementById('valVix').textContent = vix !== null ? '~' + vix.toFixed(0) : '—';
+
+  // VIX tags
+  if (vix !== null) {
+    const lvl = vix > 30 ? ['HOCH','tag-red'] : vix > 20 ? ['ERHÖHT','tag-yellow'] : vix > 15 ? ['MODERAT','tag-yellow'] : ['NIEDRIG','tag-green'];
+    document.getElementById('tagVixLevel').className = 'tag ' + lvl[1];
+    document.getElementById('tagVixLevel').textContent = lvl[0];
+    document.getElementById('descVix').textContent = vix > 25 ? 'Regime-Instabilitätszone' : vix > 15 ? 'Erhöht — Vorsicht geboten' : 'Trend-Fortsetzung möglich';
+  }
+
+  // MOVE
+  document.getElementById('valMove').textContent = state.move;
+  const moveLvl = state.move > 120 ? ['HOCH','tag-red'] : state.move > 100 ? ['ERHÖHT','tag-yellow'] : ['NORMAL','tag-green'];
+  document.getElementById('tagMoveLevel').className = 'tag ' + moveLvl[1];
+  document.getElementById('tagMoveLevel').textContent = moveLvl[0];
+  document.getElementById('descMove').textContent = state.move > 100 ? 'Zinsvolatilität → Multiple-Instabilität' : 'Stabile Zinsen → Multiples stabil';
+
+  // Highlight active vol card
+  document.querySelectorAll('.vol-card').forEach(c => c.classList.remove('active'));
+  if (vix !== null) {
+    if (vix > 30) document.getElementById('volSpike').classList.add('active');
+    else if (vix > 15) document.getElementById('volRising').classList.add('active');
+    else document.getElementById('volLow').classList.add('active');
+  }
+  // Add "← JETZT" label
+  document.querySelectorAll('.vol-now').forEach(e => e.remove());
+  const activeVol = document.querySelector('.vol-card.active');
+  if (activeVol) {
+    const now = document.createElement('div');
+    now.className = 'vol-now';
+    now.textContent = '← JETZT';
+    activeVol.appendChild(now);
+  }
+}
+
+// ===================== S3: REGIME CLASSIFICATION =====================
+function getRegime() {
+  const growth = getGrowthScore();
+  const liq = getLiquidityScore();
+  const realYield = state.realYield || 1.5;
+
+  // Recession check
+  if (growth <= -4 && state.yieldCurve !== null && state.yieldCurve < 0) return 'recession';
+  if (growth <= -3 && state.eps === 'contracting') return 'recession';
+
+  // Liquidity Rally: low rates + loose liquidity
+  if (realYield < 0.5 && liq >= 1) return 'liq_rally';
+
+  // Earnings-Driven: growth strong + rates moderate
+  if (growth >= 2 && (state.eps === 'accelerating' || state.eps === 'stable') && realYield < 2.5) return 'earnings';
+
+  // Late-Cycle Compression: high rates + slowing growth
+  if (realYield > 1 && growth <= 1) return 'compression';
+  if (liq <= -1 && growth <= 0) return 'compression';
+
+  // Default to compression if unclear
+  return 'compression';
+}
+
+function updateRegimeClassification() {
+  const regime = getRegime();
+  const regimeMap = {
+    liq_rally: { id: 'regimeLiqRally', label: 'Liquiditätsgetriebene Rally', tag: 'LIQUIDITÄTSRALLY' },
+    earnings: { id: 'regimeEarnings', label: 'Gewinngetriebene Rally', tag: 'EARNINGS-DRIVEN' },
+    compression: { id: 'regimeCompression', label: 'Spätzykluscompression', tag: 'COMPRESSION' },
+    recession: { id: 'regimeRecession', label: 'Rezession / Drawdown', tag: 'REZESSION' }
+  };
+
+  document.querySelectorAll('.regime-card').forEach(c => c.classList.remove('active'));
+  const r = regimeMap[regime];
+  document.getElementById(r.id).classList.add('active');
+  document.getElementById('tagRegimeActive').textContent = r.tag;
+  state._regime = regime;
+}
+
+// ===================== S4: EXECUTION =====================
+function updateExecution() {
+  const regime = state._regime;
+  const vix = state.vix || 20;
+  const volHigh = vix > 25;
+
+  if (regime === 'compression') {
+    setText('execBeta1', 'Underweight Index — kein breites Beta');
+    setText('execBeta2', 'SPX / NDX Exposure reduzieren');
+    setText('execBeta3', volHigh ? 'Minimale Positionsgrößen — Vol hoch' : 'Conviction Medium — Größen anpassen');
+    setText('execSector1', 'Overweight: Defensives (Utilities, Healthcare, Staples)');
+    setText('execSector2', 'Underweight: Tech / Growth / Small-Caps');
+    setText('execSector3', 'Neutral: Industrials (Wachstumsproxy)');
+    setText('execStrat1', 'Zinswende bestätigt → Index Beta aufbauen');
+    setText('execStrat2', 'Earnings re-akzelerieren → Zykliker aufstocken');
+    setText('execStrat3', 'Hohe Realzinsen + enge Liquidität → KEINE aggressiven Longs');
+  } else if (regime === 'liq_rally') {
+    setText('execBeta1', 'Overweight Index Beta — Liquidität unterstützt');
+    setText('execBeta2', 'NDX / Growth bevorzugen');
+    setText('execBeta3', 'Aggressivere Positionsgrößen erlaubt');
+    setText('execSector1', 'Overweight: Tech / Growth / Comm. Services');
+    setText('execSector2', 'Underweight: Defensives');
+    setText('execSector3', 'Small-Caps bei Kreditlockerung');
+    setText('execStrat1', 'Multiples expandieren → Trendfolge');
+    setText('execStrat2', 'Dips kaufen solange Liquidität locker');
+    setText('execStrat3', 'Inflationsspike → Zinsen drehen → sofort absichern');
+  } else if (regime === 'earnings') {
+    setText('execBeta1', 'Index Beta selektiv aufbauen');
+    setText('execBeta2', 'Breite Partizipation — nicht nur Mega-Cap');
+    setText('execBeta3', 'Quality Earners bevorzugen');
+    setText('execSector1', 'Overweight: Zykliker mit Earnings-Momentum');
+    setText('execSector2', 'Neutral: Tech (stabile Multiples)');
+    setText('execSector3', 'Underweight: Pure Defensives');
+    setText('execStrat1', 'EPS-Beats → Position aufstocken');
+    setText('execStrat2', 'Margenexpansion bestätigt → volle Größe');
+    setText('execStrat3', 'Zinsspike → Multiple-Risiko steigt → absichern');
+  } else { // recession
+    setText('execBeta1', 'ALLES Beta abbauen — Cash aufbauen');
+    setText('execBeta2', 'Long Duration Bonds als Hedge');
+    setText('execBeta3', 'Nur Defensives — keine Zykliker');
+    setText('execSector1', 'Overweight: Utilities, Healthcare, Staples');
+    setText('execSector2', 'Long Bonds / TLT');
+    setText('execSector3', 'Avoid: Alles zyklische / Small-Caps');
+    setText('execStrat1', 'Arbeitsmarkt stabilisiert → selektiv zurück');
+    setText('execStrat2', 'Fed-Pivot bestätigt → Regime wechselt');
+    setText('execStrat3', 'Nicht den Boden fischen — Bestätigung abwarten');
+  }
+
+  // Positioning Edge
+  updatePositioningEdge();
+}
+
+function updatePositioningEdge() {
+  const regime = state._regime;
+  const cta = state.cta;
+  const sent = state.sentiment;
+
+  // Macro direction
+  const macroLabel = (regime === 'compression' || regime === 'recession') ? 'Bearish Makro' : 'Bullish Makro';
+  document.getElementById('edgeMacro').textContent = macroLabel;
+
+  // Flow direction
+  let flowLabel = '';
+  if (cta === 'short' || cta === 'light') flowLabel = 'Leichte Positionierung / Crowded Shorts';
+  else if (cta === 'heavy_long') flowLabel = 'Crowded Longs';
+  else flowLabel = 'Moderate Positionierung';
+  document.getElementById('edgeFlow').textContent = flowLabel;
+
+  // Implication
+  let impl = '';
+  if (macroLabel.includes('Bearish') && (cta === 'short' || cta === 'light')) {
+    impl = '→ Kein Short — Squeeze-Risiko';
+  } else if (macroLabel.includes('Bullish') && cta === 'heavy_long') {
+    impl = '→ Nicht nachjagen — Unwind-Risiko';
+  } else if (sent === 'bearish_extreme') {
+    impl = '→ Contrarian bullisch — Mean Reversion Setup';
+  } else {
+    impl = '→ Katalysator abwarten';
+  }
+  document.getElementById('edgeImpl').innerHTML = '<b>' + impl + '</b>';
+}
+
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+// ===================== S5: RISK FILTER =====================
+function updateRiskFilter() {
+  const regime = state._regime;
+  const vix = state.vix || 20;
+  const growth = getGrowthScore();
+  const liq = getLiquidityScore();
+
+  const filters = [
+    {
+      text: 'Signale widersprechen sich über Ebenen (Makro vs Positioning vs Technik)',
+      check: () => {
+        const macroNeg = (regime === 'compression' || regime === 'recession');
+        const posPos = (state.cta === 'light' || state.sentiment === 'bearish_extreme');
+        return macroNeg && posPos;
+      },
+      output: 'soft_conflict'
+    },
+    {
+      text: 'Kein klares Regime — gemischte Makroindikatoren',
+      check: () => Math.abs(growth) <= 1 && Math.abs(liq) <= 1,
+      output: 'no_trade'
+    },
+    {
+      text: 'Positioning widerspricht Makro-Richtung stark',
+      check: () => {
+        const macroNeg = (regime === 'compression' || regime === 'recession');
+        return macroNeg && state.cta === 'heavy_long';
+      },
+      output: 'reduce'
+    },
+    {
+      text: 'Vol-Spike (VIX > 30) — Regime-Instabilität bestätigt',
+      check: () => vix > 30,
+      output: 'reduce'
+    },
+    {
+      text: 'Breadth / Timing-Signale noch nicht bestätigt',
+      check: () => state.breadth === 'narrow' && regime !== 'recession',
+      output: 'wait'
+    }
+  ];
+
+  const container = document.getElementById('riskFilters');
+  container.innerHTML = '';
+
+  let worstOutput = 'clear'; // clear < wait < reduce < no_trade
+  const outputRank = { clear: 0, wait: 1, soft_conflict: 2, reduce: 3, no_trade: 4 };
+
+  filters.forEach(f => {
+    const triggered = f.check();
+    const row = document.createElement('div');
+    row.className = 'filter-row';
+
+    const outputLabel = triggered ? {
+      no_trade: ['NO TRADE', 'tag-red'],
+      reduce: ['REDUCE RISK', 'tag-yellow'],
+      soft_conflict: ['REDUCE RISK', 'tag-yellow'],
+      wait: ['WAIT', 'tag-blue']
+    }[f.output] : ['OK', 'tag-green'];
+
+    row.innerHTML = `
+      <div><span class="filter-icon">${triggered ? '⚠' : '✓'}</span>${f.text}</div>
+      <span class="tag ${outputLabel[1]}">${outputLabel[0]}</span>
+    `;
+    container.appendChild(row);
+
+    if (triggered && outputRank[f.output] > outputRank[worstOutput]) worstOutput = f.output;
+  });
+
+  // Overall output
+  const outputMap = {
+    clear: { text: 'Alle Filter bestanden — Trade erlaubt', tag: 'tag-green', tagText: 'OUTPUT: CLEAR', icon: '✅' },
+    wait: { text: 'Setup bildet sich — Bestätigung abwarten vor Einstieg', tag: 'tag-blue', tagText: 'OUTPUT: WAIT', icon: '⏳' },
+    soft_conflict: { text: 'Positioning leicht + Vol steigend + Regime nicht bestätigt — Risiko reduzieren', tag: 'tag-yellow', tagText: 'OUTPUT: REDUCE RISK', icon: '⬇' },
+    reduce: { text: 'Signale soft-conflict — Größen reduzieren, Hedges halten', tag: 'tag-yellow', tagText: 'OUTPUT: REDUCE RISK', icon: '⬇' },
+    no_trade: { text: 'Widersprüchliche Signale — kein Trade bis Regime klar', tag: 'tag-red', tagText: 'OUTPUT: NO TRADE', icon: '🚫' }
+  };
+
+  const out = outputMap[worstOutput];
+  document.getElementById('riskOutputText').textContent = out.text;
+  document.getElementById('riskOutputLabel').textContent = out.tagText;
+  document.getElementById('riskOutput').querySelector('.risk-output-icon').textContent = out.icon;
+  document.getElementById('riskFilterTag').className = 'tag ' + out.tag;
+  document.getElementById('riskFilterTag').textContent = out.tagText;
+  state._riskFilter = worstOutput;
+}
+
+// ===================== SUMMARY =====================
+function updateSummary() {
+  const regime = state._regime;
+
+  const macroMap = {
+    compression: '→ Underweight Beta — Compression-Regime',
+    liq_rally: '→ Overweight Beta — Liquidität unterstützt',
+    earnings: '→ Selektiv Beta — Earnings treiben',
+    recession: '→ Alles abbauen — Rezession'
+  };
+  document.getElementById('sumMacro').textContent = macroMap[regime];
+
+  // Positioning
+  const cta = state.cta;
+  const sent = state.sentiment;
+  let posText = '';
+  if ((cta === 'light' || cta === 'short') && (sent === 'bearish_extreme' || sent === 'bearish')) {
+    posText = '→ Light Systematic + Bearish Extrem → Setup bildet sich';
+  } else if (cta === 'heavy_long') {
+    posText = '→ Crowded Longs → Unwind-Risiko';
+  } else {
+    posText = '→ Neutral — kein klarer Positioning-Edge';
+  }
+  document.getElementById('sumPositioning').textContent = posText;
+
+  // Vol
+  const vix = state.vix || 20;
+  const volText = vix > 30 ? '→ Spike — Exit alles' : vix > 20 ? '→ Steigend — Größen reduzieren' : vix > 15 ? '→ Moderat — Vorsicht' : '→ Niedrig — Trendfolge OK';
+  document.getElementById('sumVol').textContent = volText;
+
+  // Trade
+  const filter = state._riskFilter;
+  const tradeMap = {
+    clear: '→ Relative Value + Defensives + Index Beta',
+    wait: '→ Relative Value + Squeeze Watch + Defensiv-Kern',
+    soft_conflict: '→ Relative Value + Squeeze Watch + Defensiv-Kern',
+    reduce: '→ Nur Defensives — Hedges halten',
+    no_trade: '→ Cash — kein direktionaler Trade'
+  };
+  document.getElementById('sumTrade').textContent = tradeMap[filter] || '—';
+}
+
+// ===================== TOP TAGS =====================
+function updateTopTags() {
+  const regime = state._regime;
+  const regimeMap = {
+    compression: ['SPÄTZYKLUSCOMPRESSION', 'tag-red'],
+    liq_rally: ['LIQUIDITÄTSRALLY', 'tag-green'],
+    earnings: ['EARNINGS-DRIVEN', 'tag-green'],
+    recession: ['REZESSION', 'tag-red']
+  };
+  const r = regimeMap[regime];
+  document.getElementById('tagRegime').className = 'tag ' + r[1];
+  document.getElementById('tagRegime').textContent = r[0];
+
+  const betaMap = {
+    compression: ['UNDERWEIGHT BETA', 'tag-red'],
+    liq_rally: ['OVERWEIGHT BETA', 'tag-green'],
+    earnings: ['SELEKTIV BETA', 'tag-yellow'],
+    recession: ['EXIT BETA', 'tag-red']
+  };
+  const b = betaMap[regime];
+  document.getElementById('tagBeta').className = 'tag ' + b[1];
+  document.getElementById('tagBeta').textContent = b[0];
+
+  // Conviction
+  const growth = Math.abs(getGrowthScore());
+  const conv = growth >= 4 ? 'HIGH' : growth >= 2 ? 'MEDIUM' : 'LOW';
+  const convTag = conv === 'HIGH' ? 'tag-green' : conv === 'MEDIUM' ? 'tag-blue' : 'tag-yellow';
+  document.getElementById('tagConviction').className = 'tag ' + convTag;
+  document.getElementById('tagConviction').textContent = 'CONVICTION: ' + conv;
+
+  // Vol
+  const vix = state.vix || 20;
+  const volTag = vix > 30 ? 'tag-red' : vix > 20 ? 'tag-yellow' : 'tag-green';
+  const volText = vix > 30 ? 'VOL: SPIKE' : vix > 20 ? 'VOL: STEIGEND' : vix > 15 ? 'VOL: MODERAT' : 'VOL: NIEDRIG';
+  document.getElementById('tagVol').className = 'tag ' + volTag;
+  document.getElementById('tagVol').textContent = volText;
+
+  // Filter
+  const filterMap = {
+    clear: ['FILTER: CLEAR', 'tag-green'],
+    wait: ['FILTER: WAIT', 'tag-blue'],
+    soft_conflict: ['FILTER: REDUCE', 'tag-yellow'],
+    reduce: ['FILTER: REDUCE', 'tag-yellow'],
+    no_trade: ['FILTER: NO TRADE', 'tag-red']
+  };
+  const f = filterMap[state._riskFilter] || ['—', 'tag-yellow'];
+  document.getElementById('tagFilter').className = 'tag ' + f[1];
+  document.getElementById('tagFilter').textContent = f[0];
+}
+
+// ===================== ACTION SECTION =====================
+function updateActionSection() {
+  const regime = state._regime;
+  const filter = state._riskFilter;
+  const vix = state.vix || 20;
+  const realYield = state.realYield || 1.5;
+  const sent = state.sentiment;
+  const cta = state.cta;
+
+  let dos = [], donts = [], watches = [], instruments = '';
+
+  if (regime === 'compression') {
+    dos = [
+      '<b>Defensiv aufstellen:</b> Utilities, Healthcare, Consumer Staples übergewichten — diese Sektoren leiden weniger unter hohen Zinsen',
+      '<b>Value statt Growth:</b> Günstig bewertete Aktien mit stabilen Cashflows bevorzugen statt teurer Wachstumsaktien',
+      '<b>Positionsgrößen reduzieren:</b> Nicht voll investiert sein — Cash halten für bessere Einstiege',
+      '<b>Quality-Aktien bevorzugen:</b> Unternehmen mit wenig Schulden, stabilen Margen und Preissetzungsmacht'
+    ];
+    donts = [
+      '<b>Keine breiten Index-ETFs kaufen</b> (SPY, QQQ) — der Index wird von überbewerteten Mega-Caps getrieben',
+      '<b>Keine aggressiven Tech-Wetten:</b> Bei hohen Realzinsen werden Tech-Multiples strukturell gedrückt',
+      '<b>Keine Small-Caps:</b> Diese leiden am meisten unter straffer Geldpolitik und Kreditverknappung',
+      '<b>Nicht "den Dip kaufen" bei Index-Rücksetzern</b> — in Compression-Regimes erholen sich Dips langsamer'
+    ];
+    watches = [
+      '<b>Fed-Pivot beobachten:</b> Wenn die Fed Zinssenkungen signalisiert, wechselt das Regime! Dann → Growth/Tech wieder aufstocken',
+      '<b>PMI beobachten:</b> Steigt der PMI wieder über 50, könnte sich das Wachstum erholen → Zykliker wieder interessant',
+      '<b>Realzinsen beobachten:</b> Fallen diese unter 1%, können Multiples wieder expandieren → Index-Beta erlaubt',
+      '<b>Earnings-Saison:</b> Wenn Unternehmen besser berichten als erwartet + Guidance anheben → Regime-Wechsel möglich'
+    ];
+    instruments = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><b style="color:var(--accent-green);">KAUFEN / ÜBERGEWICHTEN:</b><br>
+        • <b>XLU</b> — Utilities Select SPDR (Versorger)<br>
+        • <b>XLV</b> — Health Care Select SPDR<br>
+        • <b>XLP</b> — Consumer Staples Select SPDR<br>
+        • <b>SCHD</b> — Schwab US Dividend Equity (Dividenden-Qualität)<br>
+        • <b>RPV</b> — Invesco S&P 500 Pure Value<br>
+        • <b>SHY / BIL</b> — Kurzlaufende US-Staatsanleihen (Cash-Proxy)</div>
+        <div><b style="color:var(--accent-red);">MEIDEN / UNTERGEWICHTEN:</b><br>
+        • <b>QQQ</b> — Nasdaq 100 (Tech-lastig, zinsempfindlich)<br>
+        • <b>ARKK</b> — ARK Innovation (spekulative Growth)<br>
+        • <b>IWM</b> — Russell 2000 (Small-Caps, kreditempfindlich)<br>
+        • <b>XLY</b> — Consumer Discretionary (konjunkturabhängig)<br>
+        • <b>XLK</b> — Technology Select SPDR</div>
+      </div>`;
+  } else if (regime === 'liq_rally') {
+    dos = [
+      '<b>Growth / Tech aufstocken:</b> QQQ, XLK — fallende Zinsen treiben Tech-Bewertungen nach oben',
+      '<b>Index-Beta aufbauen:</b> SPY oder VOO kaufen — breiter Markt profitiert von Liquiditätswelle',
+      '<b>Dips kaufen:</b> In diesem Regime erholen sich Rücksetzer schnell — "Buy the Dip" funktioniert',
+      '<b>Risikotoleranz erhöhen:</b> Volle Positionsgrößen erlaubt, weniger Cash nötig'
+    ];
+    donts = [
+      '<b>Nicht zu defensiv sein:</b> Defensives underperformen wenn Liquidität fließt',
+      '<b>Nicht zu viel Cash halten:</b> Cash verliert an Wert wenn Zinsen fallen',
+      '<b>Nicht gegen den Trend wetten:</b> Short-Positionen sind in Liquiditätsrallyes gefährlich'
+    ];
+    watches = [
+      '<b>Inflation beobachten:</b> Steigt die Inflation plötzlich wieder, muss die Fed straffen → Regime-Wechsel!',
+      '<b>Fed-Kommunikation:</b> Hawkishe Töne stoppen Liquiditätsrallyes sofort',
+      '<b>Bewertungen im Auge behalten:</b> Wenn P/E über 22 steigt, wird die Rally fragil'
+    ];
+    instruments = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><b style="color:var(--accent-green);">KAUFEN / ÜBERGEWICHTEN:</b><br>
+        • <b>QQQ</b> — Nasdaq 100 (Tech/Growth)<br>
+        • <b>SPY / VOO</b> — S&P 500 (breiter Index)<br>
+        • <b>XLK</b> — Technology Select SPDR<br>
+        • <b>SOXX</b> — Halbleiter (Tech-Hebel)<br>
+        • <b>IWM</b> — Russell 2000 (Small-Caps profitieren von Lockerung)</div>
+        <div><b style="color:var(--accent-red);">MEIDEN / UNTERGEWICHTEN:</b><br>
+        • <b>XLU</b> — Utilities (underperformen in Risk-On)<br>
+        • <b>SHY / BIL</b> — Cash-Proxies (Opportunitätskosten)<br>
+        • Übermäßige Defensive Positionierung</div>
+      </div>`;
+  } else if (regime === 'earnings') {
+    dos = [
+      '<b>Quality Earners kaufen:</b> Unternehmen die ihre Gewinnschätzungen übertreffen + Guidance anheben',
+      '<b>Zykliker selektiv aufstocken:</b> Industrials, Financials profitieren von wachsender Wirtschaft',
+      '<b>Breite Partizipation nutzen:</b> Equal Weight (RSP) statt Market Cap Weight (SPY)',
+      '<b>Auf Margenentwicklung achten:</b> Firmen mit steigenden Margen bevorzugen'
+    ];
+    donts = [
+      '<b>Keine rein spekulative Growth-Aktien:</b> In diesem Regime zählen Gewinne, nicht Fantasie',
+      '<b>Nicht übermäßig defensiv:</b> Defensives underperformen wenn Earnings stark sind'
+    ];
+    watches = [
+      '<b>Margenkompression:</b> Wenn Margen sinken obwohl Umsätze wachsen → Regime-Warnung',
+      '<b>Zinsen beobachten:</b> Steigen Zinsen plötzlich stark, wechselt das Regime zu Compression'
+    ];
+    instruments = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><b style="color:var(--accent-green);">KAUFEN / ÜBERGEWICHTEN:</b><br>
+        • <b>RSP</b> — S&P 500 Equal Weight (breite Partizipation)<br>
+        • <b>XLI</b> — Industrials Select SPDR<br>
+        • <b>XLF</b> — Financials Select SPDR<br>
+        • <b>DGRW</b> — WisdomTree US Quality Dividend Growth</div>
+        <div><b style="color:var(--accent-red);">MEIDEN / UNTERGEWICHTEN:</b><br>
+        • Rein spekulative Wachstumsaktien ohne Gewinne<br>
+        • Übermäßige Defensive Positionierung</div>
+      </div>`;
+  } else { // recession
+    dos = [
+      '<b>Cash aufbauen:</b> 30-50% in Geldmarkt-ETFs (BIL, SHV) oder kurzlaufende Anleihen',
+      '<b>Nur Defensives halten:</b> Utilities, Healthcare, Consumer Staples — Bedarf bleibt auch in Rezession',
+      '<b>Long Duration Bonds:</b> TLT (20+ Jahre US-Staatsanleihen) — profitieren von Zinssenkungen in der Rezession',
+      '<b>Gold als Absicherung:</b> GLD — historisch gut in Rezessionen + Zinssenkungszyklen'
+    ];
+    donts = [
+      '<b>KEINE Aktien-Dips kaufen:</b> In Rezessionen fallen Aktien oft 30-50%, Erholung dauert Monate bis Jahre',
+      '<b>Keine Zykliker:</b> Industrials, Discretionary, Small-Caps fallen am stärksten',
+      '<b>Nicht "den Boden fischen":</b> Warte auf klare Bestätigung, dass das Schlimmste vorbei ist',
+      '<b>Keine Leverage/Margin:</b> Extreme Vorsicht bei gehebelten Produkten'
+    ];
+    watches = [
+      '<b>Arbeitsmarkt:</b> Wenn Arbeitslosenquote stabilisiert → erste Entwarnung',
+      '<b>Fed-Pivot:</b> Massive Zinssenkungen signalisieren Ende der Rezession → dann langsam wieder Aktien aufbauen',
+      '<b>PMI-Erholung:</b> PMI dreht wieder über 50 → Rezession geht zu Ende'
+    ];
+    instruments = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><b style="color:var(--accent-green);">KAUFEN / HALTEN:</b><br>
+        • <b>BIL / SHV</b> — Kurzlaufende US-Staatsanleihen (Cash)<br>
+        • <b>TLT</b> — 20+ Year Treasury Bond ETF<br>
+        • <b>GLD</b> — Gold ETF<br>
+        • <b>XLU</b> — Utilities<br>
+        • <b>XLV</b> — Healthcare</div>
+        <div><b style="color:var(--accent-red);">MEIDEN:</b><br>
+        • <b>SPY / QQQ</b> — Breiter Markt fällt weiter<br>
+        • <b>IWM</b> — Small-Caps (höchstes Risiko)<br>
+        • <b>XLY</b> — Consumer Discretionary<br>
+        • <b>XLF</b> — Financials (Kreditausfälle steigen)<br>
+        • Alle gehebelten Produkte</div>
+      </div>`;
+  }
+
+  // Adjust for vol regime
+  if (vix > 30) {
+    dos.unshift('<b style="color:var(--accent-red);">⚠️ VIX ÜBER 30 — ALLES RISIKO SOFORT REDUZIEREN!</b> Positionsgrößen auf Minimum, Hedges aufbauen, keine neuen Positionen');
+    donts.unshift('<b>Kein neuer direktionaler Trade!</b> Bei Vol-Spike gibt es kein "billiger geworden" — es gibt nur Risikoreduktion');
+  }
+
+  // Adjust for positioning contrarian signal
+  if ((sent === 'bearish_extreme') && (cta === 'light' || cta === 'short') && filter !== 'no_trade') {
+    watches.push('<b>⚡ Contrarian-Signal aktiv:</b> Extremer Pessimismus + leichte CTA-Positionierung = Wenn ein positiver Katalysator kommt, kann der Markt explosiv nach oben drehen. Kleine Position "auf Verdacht" ist möglich — aber nur mit engem Stop!');
+  }
+
+  // Render
+  document.getElementById('actionsDo').innerHTML = dos.map(d => `<div class="action-do">${d}</div>`).join('');
+  document.getElementById('actionsDont').innerHTML = donts.map(d => `<div class="action-dont">${d}</div>`).join('');
+  document.getElementById('actionsWatch').innerHTML = watches.map(w => `<div class="action-watch">${w}</div>`).join('');
+  document.getElementById('actionsInstruments').innerHTML = instruments;
+
+  // Intro text
+  const regimeNames = { compression: 'Spätzykluscompression', liq_rally: 'Liquiditätsgetriebene Rally', earnings: 'Gewinngetriebene Rally', recession: 'Rezession / Drawdown' };
+  document.getElementById('actionIntro').innerHTML = `Das Dashboard hat das aktuelle Regime als <b style="color:var(--accent-cyan);">${regimeNames[regime]}</b> klassifiziert. Der Risiko-Filter steht auf <b>${filter === 'clear' ? 'CLEAR' : filter === 'wait' ? 'WAIT' : filter === 'no_trade' ? 'NO TRADE' : 'REDUCE RISK'}</b>. Daraus ergeben sich folgende konkrete Handlungsanweisungen:`;
+}
+
+// ===================== S6: RATES → EQUITIES =====================
+function updateRatesIntegration() {
+  const realYield = state.realYield;
+  const curve = state.yieldCurve;
+
+  // Highlight active scenario cards
+  document.querySelectorAll('#ratesScenarios .card').forEach(c => {
+    c.style.opacity = '0.4';
+    c.style.borderColor = 'var(--border)';
+    c.style.boxShadow = 'none';
+  });
+
+  // Active Real Yield scenario
+  if (realYield !== null) {
+    if (realYield > 1.0) {
+      const el = document.getElementById('ratesRealUp');
+      el.style.opacity = '1'; el.style.borderColor = 'var(--accent-red)';
+      el.style.boxShadow = '0 0 0 1px var(--accent-red), inset 0 0 30px rgba(239,68,68,0.05)';
+    } else {
+      const el = document.getElementById('ratesRealDown');
+      el.style.opacity = '1'; el.style.borderColor = 'var(--accent-green)';
+      el.style.boxShadow = '0 0 0 1px var(--accent-green), inset 0 0 30px rgba(34,197,94,0.05)';
+    }
+  }
+
+  // Active Curve scenario
+  if (curve !== null) {
+    if (curve > 0.5) {
+      const el = document.getElementById('ratesSteepen');
+      el.style.opacity = '1'; el.style.borderColor = 'var(--accent-green)';
+      el.style.boxShadow = '0 0 0 1px var(--accent-green), inset 0 0 30px rgba(34,197,94,0.05)';
+    } else if (curve < 0) {
+      const el = document.getElementById('ratesInvert');
+      el.style.opacity = '1'; el.style.borderColor = 'var(--accent-yellow)';
+      el.style.boxShadow = '0 0 0 1px var(--accent-yellow), inset 0 0 30px rgba(234,179,8,0.05)';
+    }
+  }
+
+  // Curve Shape → Sector Rotation highlights
+  ['curveStep','curveSteepening','curveInverted','curveFlat'].forEach(id => {
+    const el = document.getElementById(id);
+    el.style.opacity = '0.4'; el.style.borderColor = 'var(--border)';
+  });
+  document.querySelectorAll('[id^="curve"][id$="Check"]').forEach(e => e.style.display = 'none');
+
+  if (curve !== null) {
+    let activeId, checkId;
+    if (curve > 1.0) { activeId = 'curveStep'; checkId = 'curveStepCheck'; }
+    else if (curve > 0.2) { activeId = 'curveSteepening'; checkId = 'curveSteepCheck'; }
+    else if (curve < -0.2) { activeId = 'curveInverted'; checkId = 'curveInvCheck'; }
+    else { activeId = 'curveFlat'; checkId = 'curveFlatCheck'; }
+
+    const el = document.getElementById(activeId);
+    el.style.opacity = '1'; el.style.borderColor = 'var(--accent-cyan)';
+    document.getElementById(checkId).style.display = 'inline';
+  }
+}
+
+// ===================== EDGE LAYER =====================
+function updateEdgeLayer() {
+  const regime = state._regime;
+  const realYield = state.realYield || 1.5;
+  const cta = state.cta;
+  const sent = state.sentiment;
+  const breadth = state.breadth;
+  const eps = state.eps;
+
+  // --- Where is consensus wrong? ---
+  const consensus = [];
+  if (regime === 'compression' || regime === 'recession') {
+    consensus.push('Konsensus erwartet Soft Landing — Vorlaufindikatoren verschlechtern sich');
+    if (realYield > 1.5) consensus.push('Tech ist für Perfektion gepreist — Zinsen bieten keine Bewertungsstütze');
+    if (eps === 'decelerating' || eps === 'contracting') consensus.push('Earnings-Resilienz erwartet — aber Revisionen drehen negativ');
+  } else if (regime === 'liq_rally') {
+    consensus.push('Konsensus zu pessimistisch — Liquidität dreht bereits');
+    consensus.push('Zinssenkungen werden unterschätzt — Multiple-Expansion voraus');
+    consensus.push('Risikoappetit kehrt schneller zurück als erwartet');
+  } else {
+    consensus.push('Earnings-Wachstum könnte Plateau erreichen');
+    consensus.push('Margenexpansion wird als dauerhaft angesehen — Risiko');
+    consensus.push('Multiple-Stabilität hängt an stabilem Zinsumfeld');
+  }
+  for (let i = 0; i < 3; i++) {
+    setText('edgeConsensus' + (i+1), consensus[i] || '—');
+  }
+
+  // --- Where is positioning misaligned? ---
+  const positioning = [];
+  if (cta === 'light' || cta === 'short') positioning.push('Systematische Positionierung leicht → Forced Buy bei positivem Katalysator');
+  if (sent === 'bearish_extreme' || sent === 'bearish') positioning.push('Discretionary Sentiment am Extrem → Mean Reversion Setup');
+  if (breadth === 'narrow') positioning.push('Crowded Shorts in Small-Caps → Squeeze-Risiko bei Zinswende');
+  if (cta === 'heavy_long') positioning.push('Crowded Longs in MAG7 → Unwind-Risiko bei negativem Katalysator');
+  if (positioning.length === 0) positioning.push('Keine klare Positioning-Anomalie erkannt');
+  for (let i = 0; i < 3; i++) {
+    setText('edgePositioning' + (i+1), positioning[i] || '—');
+  }
+
+  // --- Asymmetric Payoff & Top 2 Trades ---
+  const trades = [];
+
+  // Trade 1: Regime-abhängig
+  if (regime === 'compression') {
+    trades.push({
+      name: 'Long Defensives / Short Tech — Struktureller Spread',
+      strength: 'HIGH', strengthTag: 'tag-green',
+      horizon: 'Strukturell (Wochen–Monate)',
+      dep: 'Realzinsen bleiben erhöht (kein Fed-Pivot)',
+      risk: '⚠ Risiko: Fed überrascht aggressiv mit Lockerung'
+    });
+  } else if (regime === 'liq_rally') {
+    trades.push({
+      name: 'Long Growth / Tech — Liquiditäts-Welle',
+      strength: 'HIGH', strengthTag: 'tag-green',
+      horizon: 'Strukturell (Wochen–Monate)',
+      dep: 'Fed lockert weiter / Realzinsen fallen',
+      risk: '⚠ Risiko: Inflationsspike stoppt Lockerung'
+    });
+  } else if (regime === 'earnings') {
+    trades.push({
+      name: 'Long Quality Earners — Earnings Momentum',
+      strength: 'HIGH', strengthTag: 'tag-green',
+      horizon: 'Strukturell (Quartalszyklus)',
+      dep: 'EPS-Wachstum hält an + Zinsen stabil',
+      risk: '⚠ Risiko: Margenkompression bei Lohninflation'
+    });
+  } else {
+    trades.push({
+      name: 'Long Defensives + Cash — Kapitalerhalt',
+      strength: 'HIGH', strengthTag: 'tag-red',
+      horizon: 'Strukturell (bis Rezessionsende)',
+      dep: 'Rezession bestätigt sich in Daten',
+      risk: '⚠ Risiko: Schnelle V-Erholung verpasst'
+    });
+  }
+
+  // Trade 2: Positioning-basiert
+  if ((cta === 'light' || cta === 'short') && (sent === 'bearish_extreme' || sent === 'bearish')) {
+    trades.push({
+      name: 'CTA-Squeeze Watch — Crowded Short Unwind',
+      strength: 'MEDIUM', strengthTag: 'tag-yellow',
+      horizon: 'Taktisch (Tage–Wochen)',
+      dep: 'Positiver Katalysator: CPI-Miss oder Fed-Tonwechsel',
+      risk: '⚠ Risiko: Fundamentale Verschlechterung setzt sich fort'
+    });
+  } else if (cta === 'heavy_long') {
+    trades.push({
+      name: 'MAG7 Unwind-Hedge — Konzentrations-Absicherung',
+      strength: 'MEDIUM', strengthTag: 'tag-yellow',
+      horizon: 'Taktisch (Tage–Wochen)',
+      dep: 'Negativer Katalysator: Earnings-Miss oder Zinsspike',
+      risk: '⚠ Risiko: Momentum hält länger als erwartet'
+    });
+  } else if (realYield > 1.5 && regime !== 'recession') {
+    trades.push({
+      name: 'Value vs Growth Spread — Zinssensitivität',
+      strength: 'MEDIUM', strengthTag: 'tag-yellow',
+      horizon: 'Strukturell (Wochen–Monate)',
+      dep: 'Hohes Realzins-Regime hält an',
+      risk: '⚠ Risiko: Liquiditäts-Expansion hebt alle Boote'
+    });
+  } else {
+    trades.push({
+      name: 'Abwarten — kein klarer zweiter Edge',
+      strength: 'LOW', strengthTag: 'tag-blue',
+      horizon: '—',
+      dep: 'Regime-Klarheit fehlt',
+      risk: 'Kein Trade besser als schlechter Trade'
+    });
+  }
+
+  // Render Top 2 Trades
+  if (trades[0]) {
+    document.getElementById('trade1Name').textContent = trades[0].name;
+    document.getElementById('trade1Strength').className = 'tag ' + trades[0].strengthTag;
+    document.getElementById('trade1Strength').textContent = trades[0].strength;
+    document.getElementById('trade1Horizon').textContent = trades[0].horizon;
+    document.getElementById('trade1Dep').textContent = trades[0].dep;
+    document.getElementById('trade1Risk').textContent = trades[0].risk;
+  }
+  if (trades[1]) {
+    document.getElementById('trade2Name').textContent = trades[1].name;
+    document.getElementById('trade2Strength').className = 'tag ' + trades[1].strengthTag;
+    document.getElementById('trade2Strength').textContent = trades[1].strength;
+    document.getElementById('trade2Horizon').textContent = trades[1].horizon;
+    document.getElementById('trade2Dep').textContent = trades[1].dep;
+    document.getElementById('trade2Risk').textContent = trades[1].risk;
+  }
+
+  // Render Asymmetric Payoff list
+  const payoffHtml = trades.map((t, i) =>
+    `<div class="card-item" style="color:var(--accent-cyan);">${t.name} <span class="tag ${t.strengthTag}" style="margin-left:8px;">${t.strength}</span></div>`
+  ).join('');
+  document.getElementById('edgePayoffs').innerHTML = payoffHtml;
+}
+
+// ===================== LOCAL STORAGE: Werte speichern & laden =====================
+const STORAGE_KEY = 'crossAssetEngine';
+const MANUAL_FIELDS = ['inPmi','inLei','inPE','inEps','inCta','inSentiment','inBreadth','inLeadership','inMove','fredKey'];
+
+function saveToStorage() {
+  try {
+    const data = {};
+    MANUAL_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) data[id] = el.value;
+    });
+    data._savedAt = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    // Update save indicator
+    const indicator = document.getElementById('saveIndicator');
+    if (indicator) {
+      indicator.textContent = '💾 Gespeichert ' + new Date().toLocaleTimeString('de-DE');
+      indicator.style.color = 'var(--accent-green)';
+    }
+  } catch(e) { /* localStorage not available */ }
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    MANUAL_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && data[id] !== undefined) el.value = data[id];
+    });
+    // Show when last saved
+    if (data._savedAt) {
+      const d = new Date(data._savedAt);
+      const indicator = document.getElementById('saveIndicator');
+      if (indicator) {
+        indicator.textContent = '💾 Letzte Eingabe: ' + d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE');
+        indicator.style.color = 'var(--text-muted)';
+      }
+    }
+    return true;
+  } catch(e) { return false; }
+}
+
+function clearStorage() {
+  if (confirm('Alle gespeicherten Werte löschen und auf Standardwerte zurücksetzen?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+}
+
+// Attach auto-save to all manual inputs
+function attachAutoSave() {
+  MANUAL_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', () => { saveToStorage(); });
+      el.addEventListener('input', () => { saveToStorage(); });
+    }
+  });
+}
+
+// ===================== INIT =====================
+// 1. Load saved values from localStorage
+const hadSaved = loadFromStorage();
+// 2. Attach auto-save listeners
+attachAutoSave();
+// 3. Initial calculation
+recalculate();
+// 4. Auto-load FRED data
+window.addEventListener('DOMContentLoaded', () => {
+  const key = document.getElementById('fredKey').value.trim();
+  if (key) setTimeout(loadAllData, 500);
+});
+</script>
+</body>
+</html>
